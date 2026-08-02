@@ -1,0 +1,8 @@
+spring:
+  application:
+    name: integration-builder
+
+logging:
+  level:
+    "[org.apache.camel]": INFO
+    "[com.integration.builder]": INFO
