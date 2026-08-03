@@ -161,9 +161,12 @@ public class BookingRoute extends RouteBuilder {
                     BookingResponse response = new BookingResponse(
                             true,
                             request.carrierCode(),
+                            request.reference(),
                             "MOCK-" + request.reference(),
                             "TRACK-" + request.reference(),
-                            "BOOKED"
+                            null,
+                            "BOOKED",
+                            "Temporary booking response"
                     );
 
                     exchange.getMessage().setBody(response);

@@ -1,0 +1,14 @@
+[
+  {
+    "carrierCode": "CAB9",
+    "bookingUrl": "http://localhost:8080/mock/cab9/bookings",
+    "httpMethod": "POST",
+    "authenticationType": "API_KEY"
+  },
+  {
+    "carrierCode": "ECS",
+    "bookingUrl": "http://localhost:8080/mock/ecs/bookings",
+    "httpMethod": "POST",
+    "authenticationType": "BASIC"
+  }
+]

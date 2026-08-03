@@ -1,33 +1,52 @@
 package com.integration.builder.config;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Arrays;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.ObjectMapper;
 
 @Component
 public class CarrierConfigurationRegistry {
 
+    private static final String CONFIGURATION_FILE =
+            "carrier-configurations.json";
+
     private final Map<String, CarrierConfiguration> configurations;
 
-    public CarrierConfigurationRegistry() {
-        configurations = Map.of(
-                "CAB9",
-                new CarrierConfiguration(
-                        "CAB9",
-                        "http://localhost:8080/mock/cab9/bookings",
-                        "POST",
-                        AuthenticationType.API_KEY
-                ),
+    public CarrierConfigurationRegistry(
+            ObjectMapper objectMapper
+    ) throws IOException {
 
-                "ECS",
-                new CarrierConfiguration(
-                        "ECS",
-                        "http://localhost:8080/mock/ecs/bookings",
-                        "POST",
-                        AuthenticationType.BASIC
-                )
-        );
+        ClassPathResource resource =
+                new ClassPathResource(CONFIGURATION_FILE);
+
+        try (InputStream inputStream = resource.getInputStream()) {
+
+            CarrierConfiguration[] loadedConfigurations =
+                    objectMapper.readValue(
+                            inputStream,
+                            CarrierConfiguration[].class
+                    );
+
+            this.configurations = Arrays
+                    .stream(loadedConfigurations)
+                    .collect(
+                            Collectors.toUnmodifiableMap(
+                                    configuration ->
+                                            normalize(
+                                                configuration.carrierCode()
+                                            ),
+                                    Function.identity()
+                            )
+                    );
+        }
     }
 
     public Optional<CarrierConfiguration> findByCarrierCode(
@@ -38,7 +57,11 @@ public class CarrierConfigurationRegistry {
         }
 
         return Optional.ofNullable(
-                configurations.get(carrierCode.toUpperCase())
+                configurations.get(normalize(carrierCode))
         );
+    }
+
+    private String normalize(String carrierCode) {
+        return carrierCode.trim().toUpperCase();
     }
 }

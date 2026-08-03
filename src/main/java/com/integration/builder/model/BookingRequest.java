@@ -1,8 +1,8 @@
 package com.integration.builder.model;
 
-import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
-import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -14,17 +14,30 @@ public record BookingRequest(
         @NotBlank(message = "Reference is required")
         String reference,
 
-        @NotBlank(message = "Recipient name is required")
-        String recipientName,
+        @NotNull(message = "Requested delivery time is required")
+        LocalDateTime requestedDeliveryAt,
 
-        @NotBlank(message = "Recipient postcode is required")
-        String recipientPostcode,
+        String departmentName,
 
-        @NotNull(message = "Weight is required")
-        @DecimalMin(
-                value = "0.01",
-                message = "Weight must be greater than zero"
-        )
-        BigDecimal weight
+        @NotBlank(message = "Booked-by name is required")
+        String bookedBy,
+
+        @NotBlank(message = "Cost centre is required")
+        String costCentre,
+
+        @NotNull(message = "Sender information is required")
+        @Valid
+        BookingParty sender,
+
+        @NotNull(message = "Recipient information is required")
+        @Valid
+        BookingParty recipient,
+
+        @NotBlank(message = "Booking notes are required")
+        String notes,
+
+        @NotNull(message = "Parcel information is required")
+        @Valid
+        ParcelDetails parcel
 ) {
 }
