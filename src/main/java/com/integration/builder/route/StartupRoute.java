@@ -9,7 +9,7 @@ public class StartupRoute extends RouteBuilder {
 	@Override
 	public void configure() {
 
-		from("timer:integration-builder?period=5000")
+		from("timer:integration-builder?period=20000")
 
 				.routeId("integration-builder-startup-route")
 
