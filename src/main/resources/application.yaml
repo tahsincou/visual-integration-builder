@@ -10,5 +10,5 @@ integrations:
   ecs:
     token-url: https://ldsdapi.vmecst.com/api/Token/GenerateToken
     booking-url: https://ldsdapi.vmecst.com/api/Job/A1004
-    client-id: uobapitesting1
-    client-secret: xCG5weprKsPAxDf+9+nREUEh0zof+Kln7hHCQ0Oe+ZZniSXlDxCDBmXDDvNSRPMdGNzmeGXxh2R915D6FAjpDg==
+    client-id: 
+    client-secret: 

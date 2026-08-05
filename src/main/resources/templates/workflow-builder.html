@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<head>
+	<meta charset="UTF-8">
+
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+
+	<title>Visual Integration Builder</title>
+
+	<link rel="stylesheet" th:href="@{/webjars/bootstrap/5.3.8/dist/css/bootstrap.min.css}">
+	<link rel="stylesheet" th:href="@{/webjars/drawflow/0.0.60/dist/drawflow.min.css}">
+	<link rel="stylesheet" th:href="@{/css/workflow-builder.css}">
+</head>
+
+<body class="bg-body-tertiary">
+
+	<nav class="navbar navbar-expand-lg bg-dark navbar-dark">
+		<div class="container-fluid">
+
+			<span class="navbar-brand">
+				Visual Integration Builder
+			</span>
+
+			<div class="d-flex gap-2">
+
+				<button class="btn btn-outline-light" type="button">
+					Import JSON
+				</button>
+
+				<button class="btn btn-primary" type="button">
+					Save Integration
+				</button>
+
+			</div>
+		</div>
+	</nav>
+
+	<div class="container-fluid py-3">
+
+		<div class="row g-3">
+
+			<!-- Component palette -->
+			<div class="col-12 col-lg-2">
+
+				<div class="card shadow-sm">
+
+					<div class="card-header fw-semibold">
+						Components
+					</div>
+
+					<div id="component-palette" class="list-group list-group-flush">
+
+						<button th:each="component : ${components}" type="button"
+							class="list-group-item list-group-item-action" th:attr="data-component-code=${component.code},
+										                     data-component-name=${component.name},
+										                     data-component-description=${component.description}">
+
+							<span class="d-block fw-semibold" th:text="${component.name}">
+								Component
+							</span>
+
+							<small class="text-body-secondary" th:text="${component.description}">
+								Description
+							</small>
+
+						</button>
+
+					</div>
+				</div>
+			</div>
+
+			<!-- Workflow canvas -->
+			<div class="col-12 col-lg-7">
+
+				<div class="card shadow-sm">
+
+					<div class="card-header d-flex justify-content-between align-items-center">
+
+						<span class="badge text-bg-secondary" th:text="${integration.carrierCode}">
+							ECS
+						</span>
+
+						<span class="badge" th:classappend="${integration.status == 'CONFIGURED'}
+																		            ? ' text-bg-success'
+																		            : ' text-bg-warning'" th:text="${integration.status}">
+							DRAFT
+						</span>
+					</div>
+
+					<div class="card-body p-0">
+						<div id="drawflow"></div>
+					</div>
+				</div>
+			</div>
+
+			<!-- Configuration panel -->
+			<div class="col-12 col-lg-3">
+
+				<div class="card shadow-sm">
+
+					<div class="card-header fw-semibold">
+						Configuration
+					</div>
+
+					<div class="card-body">
+
+						<div th:if="${successMessage}" class="alert alert-success" role="alert"
+							th:text="${successMessage}">
+						</div>
+						<div th:if="${errorMessage}" class="alert alert-danger" role="alert" th:text="${errorMessage}">
+						</div>
+
+						<div id="configuration-empty" class="alert alert-info mb-0">
+							Select a workflow component to configure it.
+						</div>
+
+						<div id="authentication-configuration" class="d-none">
+
+							<h6 class="mb-3">
+								Authentication
+							</h6>
+
+							<form th:action="@{/builder/authentication}" th:object="${authenticationConfiguration}"
+								method="post">
+
+								<div class="mb-3">
+
+									<label for="authenticationType" class="form-label">
+										Authentication type
+									</label>
+
+									<select id="authenticationType" class="form-select" th:field="*{type}">
+
+										<option value="TOKEN">
+											Token
+										</option>
+
+										<option value="BASIC">
+											Basic authentication
+										</option>
+
+										<option value="API_KEY">
+											API key
+										</option>
+
+									</select>
+								</div>
+
+								<div class="mb-3">
+
+									<label for="tokenUrl" class="form-label">
+										Token URL
+									</label>
+
+									<input id="tokenUrl" type="url" class="form-control" th:field="*{tokenUrl}"
+										placeholder="https://courier-api/token">
+								</div>
+
+								<div class="mb-3">
+
+									<label for="username" class="form-label">
+										Username
+									</label>
+
+									<input id="username" type="text" class="form-control" th:field="*{username}">
+								</div>
+
+								<div class="mb-3">
+
+									<label for="password" class="form-label">
+										Client Secret
+									</label>
+
+									<input id="password" type="password" class="form-control" th:field="*{password}">
+								</div>
+
+								<div class="d-grid gap-2">
+
+									<button type="submit" class="btn btn-primary">
+										Save Authentication
+									</button>
+
+									<button type="submit" class="btn btn-outline-success"
+										th:formaction="@{/builder/authentication/test}">
+										Test Authentication
+									</button>
+
+								</div>
+
+							</form>
+						</div>
+					</div>
+				</div>
+			</div>
+
+		</div>
+	</div>
+
+	<script th:src="@{/webjars/bootstrap/5.3.8/dist/js/bootstrap.bundle.min.js}">
+	</script>
+
+	<script th:src="@{/webjars/drawflow/0.0.60/dist/drawflow.min.js}">
+	</script>
+
+	<script th:src="@{/js/workflow-builder.js}">
+	</script>
+
+</body>
+
+</html>

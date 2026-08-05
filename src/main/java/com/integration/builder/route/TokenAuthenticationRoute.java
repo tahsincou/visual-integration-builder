@@ -5,172 +5,107 @@ import java.util.Map;
 import org.apache.camel.Exchange;
 import org.apache.camel.builder.RouteBuilder;
 import org.apache.camel.model.dataformat.JsonLibrary;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 @Component
 public class TokenAuthenticationRoute extends RouteBuilder {
 
-    public static final String ACCESS_TOKEN_PROPERTY =
-            "carrierAccessToken";
+	public static final String ACCESS_TOKEN_PROPERTY = "carrierAccessToken";
 
-    private static final String ORIGINAL_BODY_PROPERTY =
-            "originalBodyBeforeAuthentication";
+	private static final String ORIGINAL_BODY_PROPERTY = "originalBodyBeforeAuthentication";
 
-    private final String clientId;
-    private final String clientSecret;
+	public static final String CLIENT_ID_PROPERTY = "authenticationClientId";
 
-    public TokenAuthenticationRoute(
-            @Value("${integrations.ecs.client-id}")
-            String clientId,
+	public static final String CLIENT_SECRET_PROPERTY = "authenticationClientSecret";
 
-            @Value("${integrations.ecs.client-secret}")
-            String clientSecret
-    ) {
-        this.clientId = clientId;
-        this.clientSecret = clientSecret;
-    }
+	public static final String TOKEN_URL_PROPERTY = "authenticationTokenUrl";
 
-    @Override
-    public void configure() {
+	@Override
+	public void configure() {
 
-        configureTokenGenerationRoute();
-        configureAuthenticationTestApi();
-    }
+		configureTokenGenerationRoute();
+		configureAuthenticationTestApi();
+	}
 
-    private void configureTokenGenerationRoute() {
+	private void configureTokenGenerationRoute() {
 
-        from("direct:generate-client-credentials-token")
-                .routeId("client-credentials-token-route")
+		from("direct:generate-client-credentials-token").routeId("client-credentials-token-route")
 
-                /*
-                 * Preserve the BookingRequest or any other body
-                 * that existed before authentication.
-                 */
-                .process(exchange -> exchange.setProperty(
-                        ORIGINAL_BODY_PROPERTY,
-                        exchange.getMessage().getBody()
-                ))
+				/*
+				 * Preserve the BookingRequest or any other body that existed before
+				 * authentication.
+				 */
+				.process(exchange -> exchange.setProperty(ORIGINAL_BODY_PROPERTY, exchange.getMessage().getBody()))
 
-                /*
-                 * Replace the body temporarily with the
-                 * ECS token request.
-                 */
-                .process(exchange -> exchange
-                        .getMessage()
-                        .setBody(
-                                Map.of(
-                                        "client_id", clientId,
-                                        "client_secret", clientSecret
-                                )
-                        )
-                )
+				/*
+				 * Replace the body temporarily with the
+				 * 
+				 */
+				.process(exchange -> exchange.getMessage()
+						.setBody(Map.of("client_id", exchange.getProperty(CLIENT_ID_PROPERTY, String.class),
+								"client_secret", exchange.getProperty(CLIENT_SECRET_PROPERTY, String.class))))
 
-                .marshal()
-                .json(JsonLibrary.Jackson)
+				.marshal().json(JsonLibrary.Jackson)
 
-                .removeHeaders("CamelHttp*")
+				.removeHeaders("CamelHttp*")
 
-                .setHeader(
-                        Exchange.HTTP_METHOD,
-                        constant("POST")
-                )
+				.setHeader(Exchange.HTTP_METHOD, constant("POST"))
 
-                .setHeader(
-                        Exchange.CONTENT_TYPE,
-                        constant("application/json")
-                )
+				.setHeader(Exchange.CONTENT_TYPE, constant("application/json"))
 
-                .toD(
-                        "{{integrations.ecs.token-url}}"
-                        + "?throwExceptionOnFailure=true"
-                )
+				.toD("${exchangeProperty." + TOKEN_URL_PROPERTY + "}?throwExceptionOnFailure=true")
 
-                .unmarshal()
-                .json(JsonLibrary.Jackson)
+				.unmarshal().json(JsonLibrary.Jackson)
 
-                .process(exchange -> {
-                    Map<?, ?> response = exchange
-                            .getMessage()
-                            .getBody(Map.class);
+				.process(exchange -> {
+					Map<?, ?> response = exchange.getMessage().getBody(Map.class);
 
-                    Object tokenValue = response.get("token");
+					Object tokenValue = response.get("token");
 
-                    if (tokenValue == null
-                            || tokenValue.toString().isBlank()) {
-                        throw new IllegalStateException(
-                                "ECS response did not contain a token"
-                        );
-                    }
+					if (tokenValue == null || tokenValue.toString().isBlank()) {
+						throw new IllegalStateException("ECS response did not contain a token");
+					}
 
-                    /*
-                     * Keep the token inside the current Exchange.
-                     */
-                    exchange.setProperty(
-                            ACCESS_TOKEN_PROPERTY,
-                            tokenValue.toString()
-                    );
+					/*
+					 * Keep the token inside the current Exchange.
+					 */
+					exchange.setProperty(ACCESS_TOKEN_PROPERTY, tokenValue.toString());
 
-                    /*
-                     * Restore the original message body.
-                     */
-                    Object originalBody = exchange.getProperty(
-                            ORIGINAL_BODY_PROPERTY
-                    );
+					/*
+					 * Restore the original message body.
+					 */
+					Object originalBody = exchange.getProperty(ORIGINAL_BODY_PROPERTY);
 
-                    exchange.getMessage().setBody(originalBody);
+					exchange.getMessage().setBody(originalBody);
 
-                    exchange.removeProperty(
-                            ORIGINAL_BODY_PROPERTY
-                    );
-                })
+					exchange.removeProperty(ORIGINAL_BODY_PROPERTY);
+				})
 
-                /*
-                 * Remove HTTP response headers returned by
-                 * the token endpoint.
-                 */
-                .removeHeaders("CamelHttp*")
+				/*
+				 * Remove HTTP response headers returned by the token endpoint.
+				 */
+				.removeHeaders("CamelHttp*")
 
-                .log(
-                        "Client-credentials authentication succeeded"
-                );
-    }
+				.log("Client-credentials authentication succeeded");
+	}
 
-    private void configureAuthenticationTestApi() {
+	private void configureAuthenticationTestApi() {
 
-        from(
-                "platform-http:/api/integrations/ecs/auth-test"
-                + "?httpMethodRestrict=POST"
-        )
-                .routeId("ecs-authentication-test-api-route")
+		from("platform-http:/api/integrations/ecs/auth-test" + "?httpMethodRestrict=POST")
+				.routeId("ecs-authentication-test-api-route")
 
-                .to("direct:generate-client-credentials-token")
+				.to("direct:generate-client-credentials-token")
 
-                /*
-                 * The internal token route does not expose the token.
-                 */
-                .setBody(
-                        constant(
-                                Map.of(
-                                        "authenticated", true,
-                                        "carrierCode", "ECS",
-                                        "message",
-                                        "ECS staging authentication succeeded"
-                                )
-                        )
-                )
+				/*
+				 * The internal token route does not expose the token.
+				 */
+				.setBody(constant(Map.of("authenticated", true, "carrierCode", "ECS", "message",
+						"ECS staging authentication succeeded")))
 
-                .setHeader(
-                        Exchange.HTTP_RESPONSE_CODE,
-                        constant(200)
-                )
+				.setHeader(Exchange.HTTP_RESPONSE_CODE, constant(200))
 
-                .marshal()
-                .json(JsonLibrary.Jackson)
+				.marshal().json(JsonLibrary.Jackson)
 
-                .setHeader(
-                        Exchange.CONTENT_TYPE,
-                        constant("application/json")
-                );
-    }
+				.setHeader(Exchange.CONTENT_TYPE, constant("application/json"));
+	}
 }

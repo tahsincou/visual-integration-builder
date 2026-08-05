@@ -1,0 +1,125 @@
+package com.integration.builder.controller;
+
+import java.util.List;
+
+import com.integration.builder.model.AuthenticationConfiguration;
+import com.integration.builder.model.BuilderComponent;
+import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.service.AuthenticationTestService;
+import com.integration.builder.service.IntegrationDefinitionService;
+
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+@Controller
+public class WorkflowBuilderController {
+
+	private static final String ECS_INTEGRATION_ID = "ecs";
+
+	private final IntegrationDefinitionService integrationService;
+	private final AuthenticationTestService authenticationTestService;
+
+	public WorkflowBuilderController(IntegrationDefinitionService integrationService,
+			AuthenticationTestService authenticationTestService) {
+		this.integrationService = integrationService;
+		this.authenticationTestService = authenticationTestService;
+	}
+
+	@GetMapping("/builder")
+	public String showBuilder(Model model) {
+
+		IntegrationDefinition integration = integrationService.getById(ECS_INTEGRATION_ID);
+
+		model.addAttribute("integration", integration);
+
+		if (!model.containsAttribute("authenticationConfiguration")) {
+
+			AuthenticationConfiguration saved = integration.getAuthentication();
+
+			AuthenticationConfiguration form = new AuthenticationConfiguration();
+
+			form.setType(saved.getType());
+			form.setTokenUrl(saved.getTokenUrl());
+			form.setUsername(saved.getUsername());
+
+			/*
+			 * Never send the saved password back to the browser.
+			 */
+			form.setPassword("");
+
+			model.addAttribute("authenticationConfiguration", form);
+		}
+
+		model.addAttribute("components", List.of(
+				new BuilderComponent("authentication", "Authentication", "Configure courier authentication",
+						"bi-shield-lock"),
+				new BuilderComponent("request-mapping", "Request Mapping", "Map booking fields to courier fields",
+						"bi-arrow-left-right"),
+				new BuilderComponent("http-request", "HTTP Request", "Configure the courier API endpoint", "bi-globe"),
+				new BuilderComponent("response-mapping", "Response Mapping", "Map the courier response",
+						"bi-arrow-return-left"),
+				new BuilderComponent("output", "Output", "Return the booking result", "bi-box-arrow-right")));
+
+		if (!model.containsAttribute("authenticationConfiguration")) {
+			AuthenticationConfiguration configuration = new AuthenticationConfiguration();
+
+			configuration.setType("TOKEN");
+			configuration.setTokenUrl("https://ldsdapi.vmecst.com/api/Token/GenerateToken");
+
+			model.addAttribute("authenticationConfiguration", configuration);
+		}
+
+		return "workflow-builder";
+	}
+
+	@PostMapping("/builder/authentication")
+	public String saveAuthentication(@ModelAttribute AuthenticationConfiguration authenticationConfiguration,
+			RedirectAttributes redirectAttributes) {
+
+		integrationService.updateAuthentication(ECS_INTEGRATION_ID, authenticationConfiguration);
+
+		redirectAttributes.addFlashAttribute("successMessage", "ECS authentication configuration saved");
+
+		return "redirect:/builder";
+	}
+	
+	@PostMapping("/builder/authentication/test")
+	public String testAuthentication(@ModelAttribute AuthenticationConfiguration authenticationConfiguration,
+			RedirectAttributes redirectAttributes) {
+
+		try {
+			/*
+			 * First store the values entered on the visual screen.
+			 */
+			integrationService.updateAuthentication(ECS_INTEGRATION_ID, authenticationConfiguration);
+
+			/*
+			 * Then test that server-side configuration through Camel.
+			 */
+			authenticationTestService.test(ECS_INTEGRATION_ID);
+
+			redirectAttributes.addFlashAttribute("successMessage", "ECS staging authentication succeeded");
+
+		} catch (Exception exception) {
+
+			redirectAttributes.addFlashAttribute("errorMessage", readableMessage(exception));
+		}
+
+		return "redirect:/builder";
+	}
+
+	private String readableMessage(Exception exception) {
+
+		Throwable cause = exception;
+
+		while (cause.getCause() != null) {
+			cause = cause.getCause();
+		}
+
+		return "ECS authentication failed: " + cause.getMessage();
+	}
+}
