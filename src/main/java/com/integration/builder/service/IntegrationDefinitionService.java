@@ -1,11 +1,14 @@
 package com.integration.builder.service;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.integration.builder.model.AuthenticationConfiguration;
+import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.model.RequestMappingConfiguration;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -81,35 +84,24 @@ public class IntegrationDefinitionService {
 	}
 
 	private IntegrationDefinition createEcsIntegration() {
-		HttpRequestConfiguration httpRequest =
-		        new HttpRequestConfiguration();
-
-		httpRequest.setUrl(
-		        "https://ldsdapi.vmecst.com/api/Job/A1004"
-		);
-
-		httpRequest.setMethod("POST");
-		httpRequest.setContentType("application/json");
-
-
-		IntegrationDefinition integration =
-		        IntegrationDefinition.builder()
-		                .id(ECS_INTEGRATION_ID)
-		                .name("ECS Booking Workflow")
-		                .carrierCode("ECS")
-		                .status("DRAFT")
-		                .workflowJson("")
-		                .httpRequest(httpRequest)
-		                .build();
 
 		AuthenticationConfiguration authentication = new AuthenticationConfiguration();
 
 		authentication.setType("TOKEN");
 		authentication.setTokenUrl("https://ldsdapi.vmecst.com/api/Token/GenerateToken");
 
-		integration.setAuthentication(authentication);
+		HttpRequestConfiguration httpRequest = new HttpRequestConfiguration();
 
-		return integration;
+		httpRequest.setUrl("https://ldsdapi.vmecst.com/api/Job/A1004");
+
+		httpRequest.setMethod("POST");
+		httpRequest.setContentType("application/json");
+
+		RequestMappingConfiguration requestMapping = createEcsRequestMapping();
+
+		return IntegrationDefinition.builder().id(ECS_INTEGRATION_ID).name("ECS Booking Workflow").carrierCode("ECS")
+				.status("DRAFT").authentication(authentication).httpRequest(httpRequest).requestMapping(requestMapping)
+				.workflowJson("").build();
 	}
 	
 	public void updateHttpRequest(
@@ -149,6 +141,79 @@ public class IntegrationDefinitionService {
 		}
 	}
 	
+	
+	
+	private RequestMappingConfiguration createEcsRequestMapping() {
+
+		RequestMappingConfiguration configuration = new RequestMappingConfiguration();
+
+		configuration.setMappings(List.of(mapping("reference", "ref_no", true),
+				mapping("requestedDeliveryAt", "target_delivery_on", true),
+				mapping("parcel.contentType", "contest_type", false),
+				mapping("parcel.declaredValue", "consign_val", false), mapping("departmentName", "dept_name", false),
+				mapping("bookedBy", "booked_by", true), mapping("costCentre", "cost_ctr", true),
+				mapping("sender.address", "collection_addr", true),
+				mapping("sender.postalCode", "collection_postal", true), mapping("sender.name", "send_by", true),
+				mapping("sender.eori", "sendor_eori", false), mapping("recipient.address", "delivery_addr", true),
+				mapping("recipient.postalCode", "delivery_postal", true), mapping("recipient.name", "send_to", true),
+				mapping("notes", "notes", true), mapping("recipient.eori", "receiver_eori", false),
+				mapping("parcel.weight", "estimated_weight", true), mapping("parcel.quantity", "total_num_items", true),
+				mapping("sender.contactNumber", "send_by_contact_no", true),
+				mapping("recipient.contactNumber", "send_to_contact_no", true)));
+	
+		return configuration;
+	}
+	
+	
+	public void updateRequestMapping(
+	        String integrationId,
+	        RequestMappingConfiguration configuration
+	) {
+
+	    validateRequestMapping(configuration);
+
+	    IntegrationDefinition integration =
+	            getById(integrationId);
+
+	    integration.setRequestMapping(configuration);
+	}
+
+	private void validateRequestMapping(RequestMappingConfiguration configuration) {
+
+		if (configuration == null || configuration.getMappings() == null || configuration.getMappings().isEmpty()) {
+
+			throw new IllegalArgumentException("At least one request mapping is required");
+		}
+
+		for (int index = 0; index < configuration.getMappings().size(); index++) {
+
+			FieldMapping mapping = configuration.getMappings().get(index);
+
+			int rowNumber = index + 1;
+
+			if (mapping.getSourceField() == null || mapping.getSourceField().isBlank()) {
+
+				throw new IllegalArgumentException("Source field is required at row " + rowNumber);
+			}
+
+			if (mapping.getTargetField() == null || mapping.getTargetField().isBlank()) {
+
+				throw new IllegalArgumentException("Target field is required at row " + rowNumber);
+			}
+		}
+
+		long uniqueTargetFields = configuration.getMappings().stream().map(FieldMapping::getTargetField)
+				.map(String::trim).map(String::toLowerCase).distinct().count();
+
+		if (uniqueTargetFields != configuration.getMappings().size()) {
+
+			throw new IllegalArgumentException("Target fields must be unique");
+		}
+	}
+
+	private FieldMapping mapping(String sourceField, String targetField, boolean required) {
+		return new FieldMapping(sourceField, targetField, required, "");
+	}
 	
 	
 }

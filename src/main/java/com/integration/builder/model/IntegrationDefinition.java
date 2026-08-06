@@ -18,4 +18,5 @@ public class IntegrationDefinition {
     private AuthenticationConfiguration authentication;
     private String workflowJson;
     private HttpRequestConfiguration httpRequest;
+    private RequestMappingConfiguration requestMapping;
 }

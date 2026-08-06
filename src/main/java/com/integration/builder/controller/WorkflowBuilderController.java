@@ -4,8 +4,10 @@ import java.util.List;
 
 import com.integration.builder.model.AuthenticationConfiguration;
 import com.integration.builder.model.BuilderComponent;
+import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.model.RequestMappingConfiguration;
 import com.integration.builder.service.AuthenticationTestService;
 import com.integration.builder.service.IntegrationDefinitionService;
 
@@ -79,10 +81,38 @@ public class WorkflowBuilderController {
 
 			model.addAttribute("httpRequestConfiguration", form);
 		}
+		
+		if (!model.containsAttribute("requestMappingConfiguration")) {
+
+			RequestMappingConfiguration form = copyRequestMapping(integration.getRequestMapping());
+
+			model.addAttribute("requestMappingConfiguration", form);
+		}
 
 		return "workflow-builder";
 	}
 
+	
+	
+	@PostMapping("/builder/request-mapping")
+	public String saveRequestMapping(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
+			RedirectAttributes redirectAttributes) {
+
+		try {
+			integrationService.updateRequestMapping(ECS_INTEGRATION_ID, requestMappingConfiguration);
+
+			redirectAttributes.addFlashAttribute("successMessage", "ECS request mappings saved");
+
+		} catch (IllegalArgumentException exception) {
+
+			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+
+			redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
+		}
+
+		return "redirect:/builder";
+	}
+	
 	@PostMapping("/builder/authentication")
 	public String saveAuthentication(@ModelAttribute AuthenticationConfiguration authenticationConfiguration,
 			RedirectAttributes redirectAttributes) {
@@ -178,5 +208,19 @@ public class WorkflowBuilderController {
 		}
 
 		return "ECS authentication failed: " + cause.getMessage();
+	}
+	
+	private RequestMappingConfiguration copyRequestMapping(RequestMappingConfiguration saved) {
+
+		RequestMappingConfiguration form = new RequestMappingConfiguration();
+
+		List<FieldMapping> mappings = saved.getMappings().stream()
+				.map(mapping -> new FieldMapping(mapping.getSourceField(), mapping.getTargetField(),
+						mapping.isRequired(), mapping.getDefaultValue()))
+				.toList();
+
+		form.setMappings(mappings);
+
+		return form;
 	}
 }
