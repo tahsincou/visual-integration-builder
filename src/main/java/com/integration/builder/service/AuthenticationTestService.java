@@ -12,7 +12,7 @@ import org.springframework.stereotype.Service;
 public class AuthenticationTestService {
 
     private final ProducerTemplate producerTemplate;
-    private final IntegrationDefinitionService integrationService;
+    private IntegrationDefinitionService integrationService;
 
     public AuthenticationTestService(
             ProducerTemplate producerTemplate,

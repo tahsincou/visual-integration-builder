@@ -8,16 +8,25 @@ import com.integration.builder.model.AuthenticationConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
 import com.integration.builder.service.IntegrationDefinitionService;
 
+import lombok.RequiredArgsConstructor;
+import tools.jackson.databind.ObjectMapper;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+
 class IntegrationDefinitionServiceTest {
 
-    private IntegrationDefinitionService service;
+    private  IntegrationDefinitionService service;
 
     @BeforeEach
     void setUp() {
-        service = new IntegrationDefinitionService();
+
+        service = new IntegrationDefinitionService(
+                new ObjectMapper()
+        );
+
+        service.initialize();
     }
 
     @Test

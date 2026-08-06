@@ -13,12 +13,15 @@ import com.integration.builder.route.TokenAuthenticationRoute;
 import com.integration.builder.service.AuthenticationTestService;
 import com.integration.builder.service.IntegrationDefinitionService;
 
+import lombok.RequiredArgsConstructor;
+
 import org.apache.camel.Exchange;
 import org.apache.camel.Message;
 import org.apache.camel.Processor;
 import org.apache.camel.ProducerTemplate;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
 
 class AuthenticationTestServiceTest {
 
@@ -33,7 +36,6 @@ class AuthenticationTestServiceTest {
     void setUp() {
 
         producerTemplate = mock(ProducerTemplate.class);
-        integrationService = new IntegrationDefinitionService();
 
         authenticationTestService =
                 new AuthenticationTestService(

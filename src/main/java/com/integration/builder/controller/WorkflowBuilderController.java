@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.integration.builder.model.AuthenticationConfiguration;
 import com.integration.builder.model.BuilderComponent;
+import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
 import com.integration.builder.service.AuthenticationTestService;
 import com.integration.builder.service.IntegrationDefinitionService;
@@ -13,6 +14,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
@@ -64,13 +66,18 @@ public class WorkflowBuilderController {
 						"bi-arrow-return-left"),
 				new BuilderComponent("output", "Output", "Return the booking result", "bi-box-arrow-right")));
 
-		if (!model.containsAttribute("authenticationConfiguration")) {
-			AuthenticationConfiguration configuration = new AuthenticationConfiguration();
+		
+		if (!model.containsAttribute("httpRequestConfiguration")) {
 
-			configuration.setType("TOKEN");
-			configuration.setTokenUrl("https://ldsdapi.vmecst.com/api/Token/GenerateToken");
+			HttpRequestConfiguration saved = integration.getHttpRequest();
 
-			model.addAttribute("authenticationConfiguration", configuration);
+			HttpRequestConfiguration form = new HttpRequestConfiguration();
+
+			form.setUrl(saved.getUrl());
+			form.setMethod(saved.getMethod());
+			form.setContentType(saved.getContentType());
+
+			model.addAttribute("httpRequestConfiguration", form);
 		}
 
 		return "workflow-builder";
@@ -110,6 +117,56 @@ public class WorkflowBuilderController {
 		}
 
 		return "redirect:/builder";
+	}
+	
+	@PostMapping("/builder/workflow")
+	public String saveWorkflow(@RequestParam String workflowJson, RedirectAttributes redirectAttributes) {
+
+		try {
+			integrationService.updateWorkflow(ECS_INTEGRATION_ID, workflowJson);
+
+			redirectAttributes.addFlashAttribute("successMessage", "Workflow saved successfully");
+
+		} catch (IllegalArgumentException exception) {
+
+			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+		}
+
+		return "redirect:/builder";
+	}
+	
+	@PostMapping("/builder/http-request")
+	public String saveHttpRequest(
+	        @ModelAttribute
+	        HttpRequestConfiguration httpRequestConfiguration,
+	        RedirectAttributes redirectAttributes
+	) {
+
+	    try {
+	        integrationService.updateHttpRequest(
+	                ECS_INTEGRATION_ID,
+	                httpRequestConfiguration
+	        );
+
+	        redirectAttributes.addFlashAttribute(
+	                "successMessage",
+	                "ECS booking endpoint saved"
+	        );
+
+	    } catch (IllegalArgumentException exception) {
+
+	        redirectAttributes.addFlashAttribute(
+	                "errorMessage",
+	                exception.getMessage()
+	        );
+
+	        redirectAttributes.addFlashAttribute(
+	                "httpRequestConfiguration",
+	                httpRequestConfiguration
+	        );
+	    }
+
+	    return "redirect:/builder";
 	}
 
 	private String readableMessage(Exception exception) {

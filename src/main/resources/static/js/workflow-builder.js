@@ -5,6 +5,32 @@ document.addEventListener("DOMContentLoaded", function() {
 
     const editor = new Drawflow(canvas);
     editor.start();
+	
+    const savedWorkflowElement =
+        document.getElementById("saved-workflow-json");
+
+    if (savedWorkflowElement) {
+
+        const savedWorkflowJson =
+            savedWorkflowElement.textContent.trim();
+
+        if (savedWorkflowJson) {
+            editor.import(
+                JSON.parse(savedWorkflowJson)
+            );
+        }
+    }
+	const workflowSaveForm =
+	    document.getElementById("workflow-save-form");
+
+	const workflowJsonInput =
+	    document.getElementById("workflow-json");
+
+	workflowSaveForm.addEventListener("submit", function () {
+
+	    workflowJsonInput.value =
+	        JSON.stringify(editor.export());
+	});
 
     componentPalette.addEventListener("click", function(event) {
 
@@ -52,15 +78,26 @@ document.addEventListener("DOMContentLoaded", function() {
         const emptyPanel =
             document.getElementById("configuration-empty");
 
-        const authenticationPanel =
-            document.getElementById("authentication-configuration");
+        const configurationPanels =
+            document.querySelectorAll(
+                "[data-configuration-panel]"
+            );
+
+        configurationPanels.forEach(function(panel) {
+            panel.classList.add("d-none");
+        });
+
+        const selectedPanel =
+            document.getElementById(
+                node.name + "-configuration"
+            );
+
+        if (selectedPanel) {
+            emptyPanel.classList.add("d-none");
+            selectedPanel.classList.remove("d-none");
+            return;
+        }
 
         emptyPanel.classList.remove("d-none");
-        authenticationPanel.classList.add("d-none");
-
-        if (node.name === "authentication") {
-            emptyPanel.classList.add("d-none");
-            authenticationPanel.classList.remove("d-none");
-        }
     });
 });

@@ -24,7 +24,6 @@ public class TokenAuthenticationRoute extends RouteBuilder {
 	public void configure() {
 
 		configureTokenGenerationRoute();
-		configureAuthenticationTestApi();
 	}
 
 	private void configureTokenGenerationRoute() {
@@ -87,25 +86,5 @@ public class TokenAuthenticationRoute extends RouteBuilder {
 				.removeHeaders("CamelHttp*")
 
 				.log("Client-credentials authentication succeeded");
-	}
-
-	private void configureAuthenticationTestApi() {
-
-		from("platform-http:/api/integrations/ecs/auth-test" + "?httpMethodRestrict=POST")
-				.routeId("ecs-authentication-test-api-route")
-
-				.to("direct:generate-client-credentials-token")
-
-				/*
-				 * The internal token route does not expose the token.
-				 */
-				.setBody(constant(Map.of("authenticated", true, "carrierCode", "ECS", "message",
-						"ECS staging authentication succeeded")))
-
-				.setHeader(Exchange.HTTP_RESPONSE_CODE, constant(200))
-
-				.marshal().json(JsonLibrary.Jackson)
-
-				.setHeader(Exchange.CONTENT_TYPE, constant("application/json"));
 	}
 }

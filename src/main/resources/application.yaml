@@ -6,9 +6,3 @@ logging:
   level:
     "[org.apache.camel]": INFO
     "[com.integration.builder]": INFO
-integrations:
-  ecs:
-    token-url: https://ldsdapi.vmecst.com/api/Token/GenerateToken
-    booking-url: https://ldsdapi.vmecst.com/api/Job/A1004
-    client-id: 
-    client-secret: 
