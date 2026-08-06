@@ -6,6 +6,36 @@ document.addEventListener("DOMContentLoaded", function() {
     const editor = new Drawflow(canvas);
     editor.start();
 	
+    const selectedConfigurationElement =
+        document.getElementById(
+            "selected-configuration-panel"
+        );
+
+    if (selectedConfigurationElement) {
+
+        const selectedConfiguration =
+            selectedConfigurationElement.value;
+
+        if (selectedConfiguration) {
+
+            const emptyPanel =
+                document.getElementById(
+                    "configuration-empty"
+                );
+
+            const selectedPanel =
+                document.getElementById(
+                    selectedConfiguration
+                    + "-configuration"
+                );
+
+            if (selectedPanel) {
+                emptyPanel.classList.add("d-none");
+                selectedPanel.classList.remove("d-none");
+            }
+        }
+    }
+	
     const savedWorkflowElement =
         document.getElementById("saved-workflow-json");
 

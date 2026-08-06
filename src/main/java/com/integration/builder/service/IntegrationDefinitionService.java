@@ -1,5 +1,6 @@
 package com.integration.builder.service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -178,6 +179,34 @@ public class IntegrationDefinitionService {
 	    integration.setRequestMapping(configuration);
 	}
 
+	
+	public void addMappingRow(RequestMappingConfiguration configuration) {
+
+		if (configuration.getMappings() == null) {
+			configuration.setMappings(new ArrayList<>());
+		}
+
+		configuration.getMappings().add(new FieldMapping("", "", false, ""));
+	}
+
+	public void removeMappingRow(RequestMappingConfiguration configuration, int mappingIndex) {
+
+		if (configuration.getMappings() == null || configuration.getMappings().isEmpty()) {
+
+			throw new IllegalArgumentException("No mapping row is available");
+		}
+
+		if (mappingIndex < 0 || mappingIndex >= configuration.getMappings().size()) {
+
+			throw new IllegalArgumentException("Invalid mapping row");
+		}
+
+		if (configuration.getMappings().size() == 1) {
+			throw new IllegalArgumentException("At least one mapping row is required");
+		}
+
+		configuration.getMappings().remove(mappingIndex);
+	}
 	private void validateRequestMapping(RequestMappingConfiguration configuration) {
 
 		if (configuration == null || configuration.getMappings() == null || configuration.getMappings().isEmpty()) {

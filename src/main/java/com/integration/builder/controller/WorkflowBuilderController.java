@@ -102,6 +102,11 @@ public class WorkflowBuilderController {
 			integrationService.updateRequestMapping(ECS_INTEGRATION_ID, requestMappingConfiguration);
 
 			redirectAttributes.addFlashAttribute("successMessage", "ECS request mappings saved");
+			
+			redirectAttributes.addFlashAttribute(
+			        "selectedConfigurationPanel",
+			        "request-mapping"
+			);
 
 		} catch (IllegalArgumentException exception) {
 
@@ -110,6 +115,11 @@ public class WorkflowBuilderController {
 			redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
 		}
 
+		
+		redirectAttributes.addFlashAttribute(
+		        "selectedConfigurationPanel",
+		        "request-mapping"
+		);
 		return "redirect:/builder";
 	}
 	
@@ -161,6 +171,45 @@ public class WorkflowBuilderController {
 
 			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
 		}
+
+		return "redirect:/builder";
+	}
+	
+	
+	@PostMapping("/builder/request-mapping/rows/add")
+	public String addRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
+			RedirectAttributes redirectAttributes) {
+
+		integrationService.addMappingRow(requestMappingConfiguration);
+
+		redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
+
+		redirectAttributes.addFlashAttribute("selectedConfigurationPanel", "request-mapping");
+
+		return "redirect:/builder";
+	}
+	
+	
+	@PostMapping("/builder/request-mapping/rows/remove")
+	public String removeRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
+
+			@RequestParam int mappingIndex,
+
+			RedirectAttributes redirectAttributes) {
+
+		try {
+			integrationService.removeMappingRow(requestMappingConfiguration, mappingIndex);
+
+			redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
+
+		} catch (IllegalArgumentException exception) {
+
+			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+
+			redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
+		}
+
+		redirectAttributes.addFlashAttribute("selectedConfigurationPanel", "request-mapping");
 
 		return "redirect:/builder";
 	}
