@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+	<div th:fragment="panel(requestMappingConfiguration)" id="request-mapping-configuration" data-configuration-panel
+		th:classappend="${requestMappingPanelVisible == true}
+		            ? ''
+		            : 'd-none'">
+
+		<div th:if="${mappingSuccessMessage}" class="alert alert-success" role="alert"
+			th:text="${mappingSuccessMessage}">
+		</div>
+
+		<div th:if="${mappingErrorMessage}" class="alert alert-danger" role="alert" th:text="${mappingErrorMessage}">
+		</div>
+
+		<div class="d-flex justify-content-between align-items-center mb-3">
+
+			<h6 class="mb-0">
+				Request Mapping
+			</h6>
+			
+			<span id="mapping-progress"
+			      class="htmx-indicator spinner-border spinner-border-sm text-primary"
+			      role="status">
+
+			    <span class="visually-hidden">
+			        Updating mappings
+			    </span>
+
+			</span>
+
+			<span class="badge text-bg-secondary" th:text="${#lists.size(
+                    requestMappingConfiguration.mappings
+              )}">
+				0
+			</span>
+		</div>
+
+		<form id="request-mapping-form" th:action="@{/builder/request-mapping}"
+			th:object="${requestMappingConfiguration}" method="post">
+
+			<div class="table-responsive">
+
+				<table class="table table-sm table-bordered align-middle">
+
+					<thead class="table-light">
+
+						<tr>
+							<th>Our field</th>
+							<th>Courier field</th>
+							<th class="text-center">Required</th>
+							<th class="text-center">Action</th>
+						</tr>
+
+					</thead>
+
+					<tbody>
+
+						<tr th:each="mapping, status : *{mappings}">
+
+							<td>
+								<input type="text" class="form-control form-control-sm"
+									th:field="*{mappings[__${status.index}__].sourceField}" required>
+
+								<input type="hidden" th:field="*{mappings[__${status.index}__].defaultValue}">
+							</td>
+
+							<td>
+								<input type="text" class="form-control form-control-sm"
+									th:field="*{mappings[__${status.index}__].targetField}" required>
+							</td>
+
+							<td class="text-center">
+
+								<input type="checkbox" class="form-check-input"
+									th:field="*{mappings[__${status.index}__].required}">
+							</td>
+
+							<td class="text-center">
+
+								<button type="submit"
+								        class="btn btn-outline-danger btn-sm"
+								        name="mappingIndex"
+								        th:value="${status.index}"
+								        hx-post="/builder/request-mapping/rows/remove"
+								        hx-include="closest form"
+								        hx-target="#request-mapping-configuration"
+								        hx-swap="outerHTML"
+								        hx-indicator="#mapping-progress"
+								        formnovalidate>
+								    Remove
+								</button>
+
+							</td>
+						</tr>
+
+					</tbody>
+				</table>
+			</div>
+
+			<button type="submit" class="btn btn-outline-primary btn-sm" hx-post="/builder/request-mapping/rows/add"
+				hx-include="closest form" hx-target="#request-mapping-configuration" hx-swap="outerHTML"
+				hx-indicator="#mapping-progress" formnovalidate>
+				Add Mapping
+			</button>
+
+		</form>
+	</div>
+
+</body>
+
+</html>

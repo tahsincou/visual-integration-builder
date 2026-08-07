@@ -178,40 +178,36 @@ public class WorkflowBuilderController {
 	
 	@PostMapping("/builder/request-mapping/rows/add")
 	public String addRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
-			RedirectAttributes redirectAttributes) {
+			Model model) {
 
 		integrationService.addMappingRow(requestMappingConfiguration);
 
-		redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
+		model.addAttribute("requestMappingConfiguration", requestMappingConfiguration);
 
-		redirectAttributes.addFlashAttribute("selectedConfigurationPanel", "request-mapping");
+		model.addAttribute("requestMappingPanelVisible", true);
 
-		return "redirect:/builder";
+		return "fragments/request-mapping :: panel";
 	}
 	
 	
 	@PostMapping("/builder/request-mapping/rows/remove")
 	public String removeRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
-
 			@RequestParam int mappingIndex,
-
-			RedirectAttributes redirectAttributes) {
+			Model model) {
 
 		try {
 			integrationService.removeMappingRow(requestMappingConfiguration, mappingIndex);
 
-			redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
-
 		} catch (IllegalArgumentException exception) {
 
-			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
-
-			redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
+			model.addAttribute("mappingErrorMessage", exception.getMessage());
 		}
 
-		redirectAttributes.addFlashAttribute("selectedConfigurationPanel", "request-mapping");
+		model.addAttribute("requestMappingConfiguration", requestMappingConfiguration);
 
-		return "redirect:/builder";
+		model.addAttribute("requestMappingPanelVisible", true);
+
+		return "fragments/request-mapping :: panel";
 	}
 	
 	@PostMapping("/builder/http-request")

@@ -282,93 +282,8 @@
 			</div>
 			
 			<!--Request Mapping configuration panel-->
-			<div id="request-mapping-configuration" class="d-none" data-configuration-panel>
-			
-				<div class="d-flex justify-content-between align-items-center mb-3">
-			
-					<h6 class="mb-0">
-						Request Mapping
-					</h6>
-			
-					<span class="badge text-bg-secondary" th:text="${#lists.size(
-						                    requestMappingConfiguration.mappings
-						              )}">
-						0
-					</span>
-				</div>
-			
-				<form th:action="@{/builder/request-mapping}" th:object="${requestMappingConfiguration}" method="post">
-			
-					
-					<div class="d-flex justify-content-end mb-3">
-					
-						<button type="submit" class="btn btn-outline-primary btn-sm" th:formaction="@{/builder/request-mapping/rows/add}"
-							formnovalidate>
-							Add Mapping
-						</button>
-					
-					</div>
-					<div class="table-responsive">
-			
-						<table class="table table-sm table-bordered align-middle">
-			
-							<thead class="table-light">
-			
-								<tr>
-									<th>Our field</th>
-									<th>ECS field</th>
-									<th class="text-center">Required</th>
-									<th class="text-center">
-									    Action
-									</th>
-								</tr>
-			
-							</thead>
-			
-							<tbody>
-			
-								<tr th:each="mapping, status : *{mappings}">
-			
-									<td>
-									    <input type="text"
-									           class="form-control form-control-sm"
-									           th:field="*{mappings[__${status.index}__].sourceField}"
-									           required>
-
-									    <input type="hidden"
-									           th:field="*{mappings[__${status.index}__].defaultValue}">
-									</td>
-									
-									<td>
-										<input type="text" class="form-control form-control-sm"
-											th:field="*{mappings[__${status.index}__].targetField}" required>
-									</td>
-			
-									<td class="text-center">
-										<input type="checkbox" class="form-check-input"
-											th:field="*{mappings[__${status.index}__].required}">
-									</td>
-									
-									<td class="text-center">
-									
-										<button type="submit" class="btn btn-outline-danger btn-sm" name="mappingIndex" th:value="${status.index}"
-											th:formaction="@{/builder/request-mapping/rows/remove}" formnovalidate>
-											Remove
-										</button>
-									
-									</td>
-						
-								</tr>
-			
-							</tbody>
-						</table>
-					</div>
-			
-					<button type="submit" class="btn btn-primary w-100">
-						Save Request Mapping
-					</button>
-			
-				</form>
+			<div th:replace="~{fragments/request-mapping
+			        :: panel(${requestMappingConfiguration})}">
 			</div>
 
 		</div>
@@ -384,6 +299,9 @@
 	</script>
 
 	<script th:src="@{/webjars/drawflow/0.0.60/dist/drawflow.min.js}">
+	</script>
+
+	<script th:src="@{/webjars/htmx.org/2.0.10/dist/htmx.min.js}">
 	</script>
 
 	<script th:src="@{/js/workflow-builder.js}">
