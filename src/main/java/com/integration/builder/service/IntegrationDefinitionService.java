@@ -9,6 +9,7 @@ import com.integration.builder.model.AuthenticationConfiguration;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
 
 import jakarta.annotation.PostConstruct;
@@ -16,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import tools.jackson.databind.ObjectMapper;
 
 import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.ModelAttribute;
 
 @Service
 @RequiredArgsConstructor
@@ -27,6 +29,11 @@ public class IntegrationDefinitionService {
 
     private final Map<String, IntegrationDefinition> integrations =
             new ConcurrentHashMap<>();
+    
+    @ModelAttribute("mappingTransformations")
+    public MappingTransformation[] mappingTransformations() {
+        return MappingTransformation.values();
+    }
 
     @PostConstruct
     public void initialize() {
@@ -149,7 +156,7 @@ public class IntegrationDefinitionService {
 		RequestMappingConfiguration configuration = new RequestMappingConfiguration();
 
 		configuration.setMappings(List.of(mapping("reference", "ref_no", true),
-				mapping("requestedDeliveryAt", "target_delivery_on", true),
+				dateMapping("requestedDeliveryAt", "target_delivery_on", true, "yyyy-MM-dd HH:mm:ss.SSS"),
 				mapping("parcel.contentType", "contest_type", false),
 				mapping("parcel.declaredValue", "consign_val", false), mapping("departmentName", "dept_name", false),
 				mapping("bookedBy", "booked_by", true), mapping("costCentre", "cost_ctr", true),
@@ -186,7 +193,7 @@ public class IntegrationDefinitionService {
 			configuration.setMappings(new ArrayList<>());
 		}
 
-		configuration.getMappings().add(new FieldMapping("", "", false, ""));
+		configuration.getMappings().add(new FieldMapping("", "", false, "", MappingTransformation.NONE, ""));
 	}
 
 	public void removeMappingRow(RequestMappingConfiguration configuration, int mappingIndex) {
@@ -220,16 +227,33 @@ public class IntegrationDefinitionService {
 
 			int rowNumber = index + 1;
 
-			if (mapping.getSourceField() == null || mapping.getSourceField().isBlank()) {
+			boolean sourceMissing = mapping.getSourceField() == null || mapping.getSourceField().isBlank();
 
-				throw new IllegalArgumentException("Source field is required at row " + rowNumber);
+			boolean defaultMissing = mapping.getDefaultValue() == null || mapping.getDefaultValue().isBlank();
+
+			if (sourceMissing && defaultMissing) {
+				throw new IllegalArgumentException("Source field or default value is required at row " + rowNumber);
 			}
 
 			if (mapping.getTargetField() == null || mapping.getTargetField().isBlank()) {
 
 				throw new IllegalArgumentException("Target field is required at row " + rowNumber);
 			}
+			
+			if (mapping.getTransformation() == null) {
+				mapping.setTransformation(MappingTransformation.NONE);
+			}
+
+			if (mapping.getTransformation() == MappingTransformation.DATE_FORMAT) {
+
+				if (mapping.getFormatPattern() == null || mapping.getFormatPattern().isBlank()) {
+
+					throw new IllegalArgumentException("Date format pattern is required at row " + rowNumber);
+				}
+			}
 		}
+		
+		
 
 		long uniqueTargetFields = configuration.getMappings().stream().map(FieldMapping::getTargetField)
 				.map(String::trim).map(String::toLowerCase).distinct().count();
@@ -240,9 +264,36 @@ public class IntegrationDefinitionService {
 		}
 	}
 
-	private FieldMapping mapping(String sourceField, String targetField, boolean required) {
-		return new FieldMapping(sourceField, targetField, required, "");
+	private FieldMapping mapping(
+	        String sourceField,
+	        String targetField,
+	        boolean required
+	) {
+	    return new FieldMapping(
+	            sourceField,
+	            targetField,
+	            required,
+	            "",
+	            MappingTransformation.NONE,
+	            ""
+	    );
 	}
 	
+	
+	private FieldMapping dateMapping(
+	        String sourceField,
+	        String targetField,
+	        boolean required,
+	        String formatPattern
+	) {
+	    return new FieldMapping(
+	            sourceField,
+	            targetField,
+	            required,
+	            "",
+	            MappingTransformation.DATE_FORMAT,
+	            formatPattern
+	    );
+	}
 	
 }

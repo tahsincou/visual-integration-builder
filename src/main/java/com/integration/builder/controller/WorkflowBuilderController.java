@@ -260,8 +260,14 @@ public class WorkflowBuilderController {
 		RequestMappingConfiguration form = new RequestMappingConfiguration();
 
 		List<FieldMapping> mappings = saved.getMappings().stream()
-				.map(mapping -> new FieldMapping(mapping.getSourceField(), mapping.getTargetField(),
-						mapping.isRequired(), mapping.getDefaultValue()))
+				.map(mapping -> new FieldMapping(
+				        mapping.getSourceField(),
+				        mapping.getTargetField(),
+				        mapping.isRequired(),
+				        mapping.getDefaultValue(),
+				        mapping.getTransformation(),
+				        mapping.getFormatPattern()
+				))
 				.toList();
 
 		form.setMappings(mappings);

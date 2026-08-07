@@ -13,4 +13,7 @@ public class FieldMapping {
     private String targetField;
     private boolean required;
     private String defaultValue;
+
+    private MappingTransformation transformation;
+    private String formatPattern;
 }
