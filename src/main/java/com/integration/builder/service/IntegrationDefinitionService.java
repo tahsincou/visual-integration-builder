@@ -11,6 +11,7 @@ import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
 import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
+import com.integration.builder.model.ResponseMappingConfiguration;
 
 import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
@@ -106,10 +107,19 @@ public class IntegrationDefinitionService {
 		httpRequest.setContentType("application/json");
 
 		RequestMappingConfiguration requestMapping = createEcsRequestMapping();
+		ResponseMappingConfiguration responseMapping = createEcsResponseMapping();
 
-		return IntegrationDefinition.builder().id(ECS_INTEGRATION_ID).name("ECS Booking Workflow").carrierCode("ECS")
-				.status("DRAFT").authentication(authentication).httpRequest(httpRequest).requestMapping(requestMapping)
-				.workflowJson("").build();
+		return IntegrationDefinition.builder()
+		        .id(ECS_INTEGRATION_ID)
+		        .name("ECS Booking Workflow")
+		        .carrierCode("ECS")
+		        .status("DRAFT")
+		        .authentication(authentication)
+		        .httpRequest(httpRequest)
+		        .requestMapping(requestMapping)
+		        .responseMapping(responseMapping)
+		        .workflowJson("")
+		        .build();
 	}
 	
 	public void updateHttpRequest(
@@ -263,7 +273,29 @@ public class IntegrationDefinitionService {
 			throw new IllegalArgumentException("Target fields must be unique");
 		}
 	}
+	
+	
+	private ResponseMappingConfiguration createEcsResponseMapping() {
 
+		ResponseMappingConfiguration configuration = new ResponseMappingConfiguration();
+
+		configuration.setMappings(List.of(responseMapping("ref_no", "reference", true),
+				responseMapping("job_no", "carrierBookingReference", true),
+				responseMapping("job_no", "trackingNumber", false),
+				responseMapping("DocImageVal", "labelBase64", false),
+				responseMapping("Message.0.desc", "message", false)));
+
+		return configuration;
+	}
+
+	
+	private FieldMapping responseMapping(String courierField, String canonicalField, boolean required) {
+
+		return new FieldMapping(courierField, canonicalField, required, "", MappingTransformation.NONE, "");
+	}
+	
+	
+	
 	private FieldMapping mapping(
 	        String sourceField,
 	        String targetField,

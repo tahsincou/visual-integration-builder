@@ -85,15 +85,16 @@
 						    </td>
 
 						    <td>
-						        <select class="form-select form-select-sm"
-						                th:field="*{mappings[__${status.index}__].transformation}">
+								<select class="form-select form-select-sm"
+								        th:field="*{mappings[__${status.index}__].transformation}">
 
-						            <option th:each="transformation : ${mappingTransformations}"
-						                    th:value="${transformation}"
-						                    th:text="${transformation.label}">
-						                None
-						            </option>
-						        </select>
+								    <option th:each="transformation : ${mappingTransformations}"
+								            th:value="${transformation.name()}"
+								            th:text="${transformation.label}">
+								        None
+								    </option>
+
+								</select>
 						    </td>
 
 						    <td>

@@ -7,6 +7,7 @@ import com.integration.builder.model.BuilderComponent;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
 import com.integration.builder.service.AuthenticationTestService;
 import com.integration.builder.service.ConfiguredBookingService;
@@ -33,6 +34,12 @@ public class WorkflowBuilderController {
 	private final AuthenticationTestService authenticationTestService;
 	private final RequestMappingPreviewService requestMappingPreviewService;
 	private final ConfiguredBookingService configuredBookingService;
+	
+	
+	@ModelAttribute("mappingTransformations")
+	public MappingTransformation[] populateMappingTransformations() {
+		return MappingTransformation.values();
+	}
 	
 	@ModelAttribute("sampleBookingJson")
 	public String sampleBookingJson() {
