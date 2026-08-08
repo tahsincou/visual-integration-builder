@@ -9,6 +9,7 @@ import java.util.Map;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
+import com.integration.builder.model.ResponseMappingConfiguration;
 import com.integration.builder.service.RequestMappingEngine;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -17,162 +18,86 @@ import tools.jackson.databind.ObjectMapper;
 
 class RequestMappingEngineTest {
 
-    private RequestMappingEngine mappingEngine;
+	private RequestMappingEngine mappingEngine;
 
-    @BeforeEach
-    void setUp() {
-        mappingEngine =
-                new RequestMappingEngine(
-                        new ObjectMapper()
-                );
-    }
+	@BeforeEach
+	void setUp() {
+		mappingEngine = new RequestMappingEngine(new ObjectMapper());
+	}
 
-    @Test
-    void shouldCreateCourierRequestFromMappings() {
+	@Test
+	void shouldCreateCourierRequestFromMappings() {
 
-        Map<String, Object> source =
-                Map.of(
-                        "reference", "REF-1001",
-                        "sender", Map.of(
-                                "address", "Dhaka"
-                        ),
-                        "quantity", 2,
-                        "deliveryDate",
-                        "2026-08-10T15:30:00"
-                );
+		Map<String, Object> source = Map.of("reference", "REF-1001", "sender", Map.of("address", "Dhaka"), "quantity",
+				2, "deliveryDate", "2026-08-10T15:30:00");
 
-        RequestMappingConfiguration configuration =
-                new RequestMappingConfiguration();
+		RequestMappingConfiguration configuration = new RequestMappingConfiguration();
 
-        configuration.setMappings(
-                List.of(
-                        mapping(
-                                "reference",
-                                "ref_no",
-                                true
-                        ),
-                        mapping(
-                                "sender.address",
-                                "collection_addr",
-                                true
-                        ),
-                        mapping(
-                                "quantity",
-                                "total_num_items",
-                                true
-                        ),
-                        dateMapping()
-                )
-        );
+		configuration.setMappings(
+				List.of(mapping("reference", "ref_no", true), mapping("sender.address", "collection_addr", true),
+						mapping("quantity", "total_num_items", true), dateMapping()));
 
-        Map<String, Object> result =
-                mappingEngine.map(
-                        source,
-                        configuration
-                );
+		Map<String, Object> result = mappingEngine.map(source, configuration);
 
-        assertEquals(
-                "REF-1001",
-                result.get("ref_no")
-        );
+		assertEquals("REF-1001", result.get("ref_no"));
 
-        assertEquals(
-                "Dhaka",
-                result.get("collection_addr")
-        );
+		assertEquals("Dhaka", result.get("collection_addr"));
 
-        assertEquals(
-                2,
-                result.get("total_num_items")
-        );
+		assertEquals(2, result.get("total_num_items"));
 
-        assertEquals(
-                "2026-08-10 15:30:00.000",
-                result.get("target_delivery_on")
-        );
-    }
+		assertEquals("2026-08-10 15:30:00.000", result.get("target_delivery_on"));
+	}
 
-    @Test
-    void shouldUseDefaultValueWhenSourceIsEmpty() {
+	@Test
+	void shouldUseDefaultValueWhenSourceIsEmpty() {
 
-        RequestMappingConfiguration configuration =
-                new RequestMappingConfiguration();
+		RequestMappingConfiguration configuration = new RequestMappingConfiguration();
 
-        configuration.setMappings(
-                List.of(
-                        new FieldMapping(
-                                "",
-                                "service_type",
-                                true,
-                                "STANDARD",
-                                MappingTransformation.UPPERCASE,
-                                ""
-                        )
-                )
-        );
+		configuration.setMappings(
+				List.of(new FieldMapping("", "service_type", true, "STANDARD", MappingTransformation.UPPERCASE, "")));
 
-        Map<String, Object> result =
-                mappingEngine.map(
-                        Map.of(),
-                        configuration
-                );
+		Map<String, Object> result = mappingEngine.map(Map.of(), configuration);
 
-        assertEquals(
-                "STANDARD",
-                result.get("service_type")
-        );
-    }
+		assertEquals("STANDARD", result.get("service_type"));
+	}
 
-    @Test
-    void shouldExcludeMissingOptionalValue() {
+	@Test
+	void shouldExcludeMissingOptionalValue() {
 
-        RequestMappingConfiguration configuration =
-                new RequestMappingConfiguration();
+		RequestMappingConfiguration configuration = new RequestMappingConfiguration();
 
-        configuration.setMappings(
-                List.of(
-                        mapping(
-                                "optionalValue",
-                                "optional_value",
-                                false
-                        )
-                )
-        );
+		configuration.setMappings(List.of(mapping("optionalValue", "optional_value", false)));
 
-        Map<String, Object> result =
-                mappingEngine.map(
-                        Map.of(),
-                        configuration
-                );
+		Map<String, Object> result = mappingEngine.map(Map.of(), configuration);
 
-        assertFalse(
-                result.containsKey("optional_value")
-        );
-    }
+		assertFalse(result.containsKey("optional_value"));
+	}
 
-    private FieldMapping mapping(
-            String source,
-            String target,
-            boolean required
-    ) {
-        return new FieldMapping(
-                source,
-                target,
-                required,
-                "",
-                MappingTransformation.NONE,
-                ""
-        );
-    }
+	private FieldMapping mapping(String source, String target, boolean required) {
+		return new FieldMapping(source, target, required, "", MappingTransformation.NONE, "");
+	}
 
-    private FieldMapping dateMapping() {
-        return new FieldMapping(
-                "deliveryDate",
-                "target_delivery_on",
-                true,
-                "",
-                MappingTransformation.DATE_FORMAT,
-                "yyyy-MM-dd HH:mm:ss.SSS"
-        );
-    }
+	private FieldMapping dateMapping() {
+		return new FieldMapping("deliveryDate", "target_delivery_on", true, "", MappingTransformation.DATE_FORMAT,
+				"yyyy-MM-dd HH:mm:ss.SSS");
+	}
+
+	@Test
+	void shouldReadValueFromResponseArray() {
+
+		Map<String, Object> ecsResponse = Map.of("ref_no", "POC260808001", "job_no", "ECS-10001", "Message",
+				List.of(Map.of("code", "2003", "desc", "Order received.")));
+
+		ResponseMappingConfiguration configuration = new ResponseMappingConfiguration();
+
+		configuration
+				.setMappings(List.of(new FieldMapping("ref_no", "reference", true, "", MappingTransformation.NONE, ""),
+						new FieldMapping("Message.0.desc", "message", true, "", MappingTransformation.NONE, "")));
+
+		Map<String, Object> result = mappingEngine.map(ecsResponse, configuration);
+
+		assertEquals("POC260808001", result.get("reference"));
+
+		assertEquals("Order received.", result.get("message"));
+	}
 }
