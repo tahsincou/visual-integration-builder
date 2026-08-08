@@ -9,6 +9,7 @@ import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
 import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
+import com.integration.builder.model.ResponseMappingConfiguration;
 import com.integration.builder.service.AuthenticationTestService;
 import com.integration.builder.service.ConfiguredBookingService;
 import com.integration.builder.service.IntegrationDefinitionService;
@@ -130,6 +131,13 @@ public class WorkflowBuilderController {
 			RequestMappingConfiguration form = copyRequestMapping(integration.getRequestMapping());
 
 			model.addAttribute("requestMappingConfiguration", form);
+		}
+		
+		if (!model.containsAttribute("responseMappingConfiguration")) {
+
+			ResponseMappingConfiguration form = copyResponseMapping(integration.getResponseMapping());
+
+			model.addAttribute("responseMappingConfiguration", form);
 		}
 
 		return "workflow-builder";
@@ -321,8 +329,65 @@ public class WorkflowBuilderController {
 
 		return "fragments/booking-execution-result :: result";
 	}
-
 	
+	
+	@PostMapping("/builder/response-mapping")
+	public String saveResponseMapping(@ModelAttribute ResponseMappingConfiguration responseMappingConfiguration,
+			RedirectAttributes redirectAttributes) {
+
+		try {
+			integrationService.updateResponseMapping(ECS_INTEGRATION_ID, responseMappingConfiguration);
+
+			redirectAttributes.addFlashAttribute("successMessage", "ECS response mappings saved");
+
+		} catch (IllegalArgumentException exception) {
+
+			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+
+			redirectAttributes.addFlashAttribute("responseMappingConfiguration", responseMappingConfiguration);
+		}
+
+		redirectAttributes.addFlashAttribute("selectedConfigurationPanel", "response-mapping");
+
+		return "redirect:/builder";
+	}
+	
+	
+	
+	@PostMapping("/builder/response-mapping/rows/add")
+	public String addResponseMappingRow(@ModelAttribute ResponseMappingConfiguration responseMappingConfiguration,
+			Model model) {
+
+		integrationService.addResponseMappingRow(responseMappingConfiguration);
+
+		model.addAttribute("responseMappingConfiguration", responseMappingConfiguration);
+
+		model.addAttribute("responseMappingPanelVisible", true);
+
+		return "fragments/response-mapping :: panel";
+	}
+
+	@PostMapping("/builder/response-mapping/rows/remove")
+	public String removeResponseMappingRow(@ModelAttribute ResponseMappingConfiguration responseMappingConfiguration,
+
+			@RequestParam int mappingIndex,
+
+			Model model) {
+
+		try {
+			integrationService.removeResponseMappingRow(responseMappingConfiguration, mappingIndex);
+
+		} catch (IllegalArgumentException exception) {
+
+			model.addAttribute("responseMappingErrorMessage", exception.getMessage());
+		}
+
+		model.addAttribute("responseMappingConfiguration", responseMappingConfiguration);
+
+		model.addAttribute("responseMappingPanelVisible", true);
+
+		return "fragments/response-mapping :: panel";
+	}
 	
 	private String readableBookingError(Exception exception) {
 
@@ -366,6 +431,21 @@ public class WorkflowBuilderController {
 				        mapping.getTransformation(),
 				        mapping.getFormatPattern()
 				))
+				.toList();
+
+		form.setMappings(mappings);
+
+		return form;
+	}
+	
+	private ResponseMappingConfiguration copyResponseMapping(ResponseMappingConfiguration saved) {
+
+		ResponseMappingConfiguration form = new ResponseMappingConfiguration();
+
+		List<FieldMapping> mappings = saved.getMappings().stream()
+				.map(mapping -> new FieldMapping(mapping.getSourceField(), mapping.getTargetField(),
+						mapping.isRequired(), mapping.getDefaultValue(), mapping.getTransformation(),
+						mapping.getFormatPattern()))
 				.toList();
 
 		form.setMappings(mappings);

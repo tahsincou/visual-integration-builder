@@ -295,6 +295,43 @@ public class IntegrationDefinitionService {
 	}
 	
 	
+	public void updateResponseMapping(String integrationId, ResponseMappingConfiguration configuration) {
+
+		validateResponseMapping(configuration);
+
+		IntegrationDefinition integration = getById(integrationId);
+
+		integration.setResponseMapping(configuration);
+	}
+
+	public void addResponseMappingRow(ResponseMappingConfiguration configuration) {
+
+		if (configuration.getMappings() == null) {
+			configuration.setMappings(new ArrayList<>());
+		}
+
+		configuration.getMappings().add(new FieldMapping("", "", false, "", MappingTransformation.NONE, ""));
+	}
+
+	public void removeResponseMappingRow(ResponseMappingConfiguration configuration, int mappingIndex) {
+
+		if (configuration.getMappings() == null || configuration.getMappings().isEmpty()) {
+
+			throw new IllegalArgumentException("No response mapping is available");
+		}
+
+		if (mappingIndex < 0 || mappingIndex >= configuration.getMappings().size()) {
+
+			throw new IllegalArgumentException("Invalid response mapping row");
+		}
+
+		if (configuration.getMappings().size() == 1) {
+			throw new IllegalArgumentException("At least one response mapping is required");
+		}
+
+		configuration.getMappings().remove(mappingIndex);
+	}
+	
 	
 	private FieldMapping mapping(
 	        String sourceField,
@@ -312,20 +349,55 @@ public class IntegrationDefinitionService {
 	}
 	
 	
-	private FieldMapping dateMapping(
-	        String sourceField,
-	        String targetField,
-	        boolean required,
-	        String formatPattern
-	) {
-	    return new FieldMapping(
-	            sourceField,
-	            targetField,
-	            required,
-	            "",
-	            MappingTransformation.DATE_FORMAT,
-	            formatPattern
-	    );
+	private FieldMapping dateMapping(String sourceField, String targetField, boolean required, String formatPattern) {
+		return new FieldMapping(sourceField, targetField, required, "", MappingTransformation.DATE_FORMAT,
+				formatPattern);
+	}
+
+	private void validateResponseMapping(ResponseMappingConfiguration configuration) {
+
+		if (configuration == null || configuration.getMappings() == null || configuration.getMappings().isEmpty()) {
+
+			throw new IllegalArgumentException("At least one response mapping is required");
+		}
+
+		for (int index = 0; index < configuration.getMappings().size(); index++) {
+
+			FieldMapping mapping = configuration.getMappings().get(index);
+
+			int rowNumber = index + 1;
+
+			boolean sourceMissing = mapping.getSourceField() == null || mapping.getSourceField().isBlank();
+
+			boolean defaultMissing = mapping.getDefaultValue() == null || mapping.getDefaultValue().isBlank();
+
+			if (sourceMissing && defaultMissing) {
+				throw new IllegalArgumentException("Courier field or default value is required at row " + rowNumber);
+			}
+
+			if (mapping.getTargetField() == null || mapping.getTargetField().isBlank()) {
+
+				throw new IllegalArgumentException("Canonical field is required at row " + rowNumber);
+			}
+
+			if (mapping.getTransformation() == null) {
+				mapping.setTransformation(MappingTransformation.NONE);
+			}
+
+			if (mapping.getTransformation() == MappingTransformation.DATE_FORMAT
+					&& (mapping.getFormatPattern() == null || mapping.getFormatPattern().isBlank())) {
+
+				throw new IllegalArgumentException("Date format pattern is required at row " + rowNumber);
+			}
+		}
+
+		long uniqueTargets = configuration.getMappings().stream().map(FieldMapping::getTargetField).map(String::trim)
+				.map(String::toLowerCase).distinct().count();
+
+		if (uniqueTargets != configuration.getMappings().size()) {
+
+			throw new IllegalArgumentException("Canonical response fields must be unique");
+		}
 	}
 	
 }
