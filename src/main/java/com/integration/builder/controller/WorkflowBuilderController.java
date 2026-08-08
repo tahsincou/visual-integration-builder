@@ -3,6 +3,7 @@ package com.integration.builder.controller;
 import java.util.List;
 
 import com.integration.builder.model.AuthenticationConfiguration;
+import com.integration.builder.model.BookingExecutionResult;
 import com.integration.builder.model.BuilderComponent;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
@@ -318,9 +319,23 @@ public class WorkflowBuilderController {
 	public String testConfiguredBooking(@RequestParam String bookingJson, Model model) {
 
 		try {
-			String courierResponse = configuredBookingService.execute(ECS_INTEGRATION_ID, bookingJson);
+			BookingExecutionResult result =
+			        configuredBookingService.execute(
+			                ECS_INTEGRATION_ID,
+			                bookingJson
+			        );
 
-			model.addAttribute("bookingResponse", courierResponse);
+			model.addAttribute(
+			        "rawCarrierResponse",
+			        result.rawCarrierResponse()
+			);
+
+			model.addAttribute(
+			        "canonicalBookingResponse",
+			        result.bookingResponse()
+			);
+
+			//model.addAttribute("bookingResponse", courierResponse);
 
 		} catch (Exception exception) {
 

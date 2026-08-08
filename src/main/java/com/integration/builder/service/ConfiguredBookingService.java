@@ -1,7 +1,9 @@
 package com.integration.builder.service;
 
 import com.integration.builder.model.AuthenticationConfiguration;
+import com.integration.builder.model.BookingExecutionResult;
 import com.integration.builder.model.BookingRequest;
+import com.integration.builder.model.BookingResponse;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
 import com.integration.builder.processor.ConfiguredRequestMappingProcessor;
@@ -20,10 +22,11 @@ public class ConfiguredBookingService {
 
 	private final ObjectMapper objectMapper;
 	private final ProducerTemplate producerTemplate;
+	private final BookingResponseMappingService bookingResponseMappingService;
 
 	private final IntegrationDefinitionService integrationDefinitionService;
 
-	public String execute(String integrationId, String bookingJson) {
+	public BookingExecutionResult execute(String integrationId, String bookingJson) {
 
 		IntegrationDefinition integration = integrationDefinitionService.getById(integrationId);
 
@@ -40,7 +43,20 @@ public class ConfiguredBookingService {
 		    );
 		}
 
-		return result.getMessage().getBody(String.class);
+		String rawCarrierResponse =
+		        result.getMessage()
+		                .getBody(String.class);
+
+		BookingResponse bookingResponse =
+		        bookingResponseMappingService.map(
+		                integration,
+		                rawCarrierResponse
+		        );
+
+		return new BookingExecutionResult(
+		        rawCarrierResponse,
+		        bookingResponse
+		);
 	}
 	
 	private IllegalStateException translateFailure(Throwable failure) {
@@ -133,6 +149,12 @@ public class ConfiguredBookingService {
 				|| integration.getRequestMapping().getMappings().isEmpty()) {
 
 			throw new IllegalStateException("Request mapping is not configured");
+		}
+		
+		if (integration.getResponseMapping() == null || integration.getResponseMapping().getMappings() == null
+				|| integration.getResponseMapping().getMappings().isEmpty()) {
+
+			throw new IllegalStateException("Response mapping is not configured");
 		}
 	}
 

@@ -5,35 +5,111 @@
 
 	<div th:fragment="result">
 
-		<div th:if="${bookingErrorMessage}" class="alert alert-danger mb-0" role="alert">
-
-			<h6 class="alert-heading">
-				Booking failed
-			</h6>
-
-			<div th:text="${bookingErrorMessage}">
-			</div>
-		</div>
-
-		<div th:if="${bookingResponse}">
-
+		<div th:if="${canonicalBookingResponse}">
+		
 			<div class="alert alert-success">
-
+		
 				<h6 class="alert-heading">
 					ECS staging booking completed
 				</h6>
-
+		
 				<p class="mb-0">
-					The configured Camel workflow received a response from ECS.
+					The courier response was converted into BookingResponse.
 				</p>
 			</div>
-
-			<label class="form-label fw-semibold">
-				Raw ECS response
-			</label>
-
-			<pre class="bg-dark text-light p-3 rounded small overflow-auto" th:text="${bookingResponse}">
-        </pre>
+		
+			<div class="card mb-3">
+		
+				<div class="card-header fw-semibold">
+					Canonical Booking Response
+				</div>
+		
+				<div class="list-group list-group-flush">
+		
+					<div class="list-group-item">
+						<small class="text-body-secondary d-block">
+							Carrier
+						</small>
+		
+						<span th:text="${canonicalBookingResponse.carrierCode}">
+						</span>
+					</div>
+		
+					<div class="list-group-item">
+						<small class="text-body-secondary d-block">
+							Reference
+						</small>
+		
+						<span th:text="${canonicalBookingResponse.reference}">
+						</span>
+					</div>
+		
+					<div class="list-group-item">
+						<small class="text-body-secondary d-block">
+							Carrier booking reference
+						</small>
+		
+						<span th:text="${canonicalBookingResponse.carrierBookingReference}">
+						</span>
+					</div>
+		
+					<div class="list-group-item">
+						<small class="text-body-secondary d-block">
+							Tracking number
+						</small>
+		
+						<span th:text="${canonicalBookingResponse.trackingNumber}">
+						</span>
+					</div>
+		
+					<div class="list-group-item">
+						<small class="text-body-secondary d-block">
+							Status
+						</small>
+		
+						<span class="badge text-bg-success" th:text="${canonicalBookingResponse.status}">
+						</span>
+					</div>
+		
+					<div class="list-group-item">
+						<small class="text-body-secondary d-block">
+							Message
+						</small>
+		
+						<span th:text="${canonicalBookingResponse.message}">
+						</span>
+					</div>
+		
+					<div class="list-group-item">
+		
+						<small class="text-body-secondary d-block">
+							Shipping label
+						</small>
+		
+						<span th:if="${canonicalBookingResponse.labelBase64 != null
+				                        and !canonicalBookingResponse.labelBase64.isBlank()}" class="badge text-bg-success">
+							Available
+						</span>
+		
+						<span th:unless="${canonicalBookingResponse.labelBase64 != null
+				                        and !canonicalBookingResponse.labelBase64.isBlank()}" class="badge text-bg-secondary">
+							Not returned
+						</span>
+					</div>
+		
+				</div>
+			</div>
+		
+			<details class="mb-3">
+		
+				<summary class="btn btn-outline-secondary btn-sm">
+					Show raw ECS response
+				</summary>
+		
+				<pre class="bg-dark text-light p-3 rounded small overflow-auto mt-2" th:text="${rawCarrierResponse}">
+				        </pre>
+		
+			</details>
 		</div>
 
 	</div>
