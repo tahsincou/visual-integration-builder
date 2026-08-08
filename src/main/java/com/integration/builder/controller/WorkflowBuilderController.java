@@ -9,6 +9,7 @@ import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
 import com.integration.builder.model.RequestMappingConfiguration;
 import com.integration.builder.service.AuthenticationTestService;
+import com.integration.builder.service.ConfiguredBookingService;
 import com.integration.builder.service.IntegrationDefinitionService;
 import com.integration.builder.service.RequestMappingPreviewService;
 
@@ -31,6 +32,7 @@ public class WorkflowBuilderController {
 	private final IntegrationDefinitionService integrationService;
 	private final AuthenticationTestService authenticationTestService;
 	private final RequestMappingPreviewService requestMappingPreviewService;
+	private final ConfiguredBookingService configuredBookingService;
 	
 	@ModelAttribute("sampleBookingJson")
 	public String sampleBookingJson() {
@@ -38,20 +40,20 @@ public class WorkflowBuilderController {
 		return """
 				{
 				  "carrierCode": "ECS",
-				  "reference": "POC-10001",
+				  "reference": "POC10002",
 				  "requestedDeliveryAt": "2026-08-10T15:30:00",
 				  "departmentName": "Development",
-				  "bookedBy": "Tahsin",
+				  "bookedBy": "Akash",
 				  "costCentre": "POC",
 				  "sender": {
 				    "name": "Demo Sender",
-				    "address": "Dhaka",
-				    "postalCode": "1205",
-				    "contactNumber": "01700000000",
+				    "address": "Singapore city",
+				    "postalCode": "018955",
+				    "contactNumber": "83647500",
 				    "eori": "0123456789"
 				  },
 				  "recipient": {
-				    "name": "Demo Recipient",
+				    "name": "Roger",
 				    "address": "Singapore",
 				    "postalCode": "018958",
 				    "contactNumber": "69874255",
@@ -61,7 +63,6 @@ public class WorkflowBuilderController {
 				  "parcel": {
 				    "weight": 1.2,
 				    "quantity": 1,
-				    "declaredValue": 25,
 				    "contentType": "Non Documents"
 				  }
 				}
@@ -297,7 +298,43 @@ public class WorkflowBuilderController {
 
 		return "fragments/request-preview :: result";
 	}
+	
+	@PostMapping("/builder/booking/test")
+	public String testConfiguredBooking(@RequestParam String bookingJson, Model model) {
 
+		try {
+			String courierResponse = configuredBookingService.execute(ECS_INTEGRATION_ID, bookingJson);
+
+			model.addAttribute("bookingResponse", courierResponse);
+
+		} catch (Exception exception) {
+
+			model.addAttribute("bookingErrorMessage", readableBookingError(exception));
+		}
+
+		return "fragments/booking-execution-result :: result";
+	}
+
+	
+	
+	private String readableBookingError(Exception exception) {
+
+		Throwable cause = exception;
+
+		while (cause.getCause() != null) {
+			cause = cause.getCause();
+		}
+
+		String message = cause.getMessage();
+
+		if (message == null || message.isBlank()) {
+			return "ECS staging booking failed";
+		}
+
+		return "ECS staging booking failed: " + message;
+	}
+	
+	
 	private String readableMessage(Exception exception) {
 
 		Throwable cause = exception;

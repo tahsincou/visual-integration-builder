@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+	<div th:fragment="result">
+
+		<div th:if="${bookingErrorMessage}" class="alert alert-danger mb-0" role="alert">
+
+			<h6 class="alert-heading">
+				Booking failed
+			</h6>
+
+			<div th:text="${bookingErrorMessage}">
+			</div>
+		</div>
+
+		<div th:if="${bookingResponse}">
+
+			<div class="alert alert-success">
+
+				<h6 class="alert-heading">
+					ECS staging booking completed
+				</h6>
+
+				<p class="mb-0">
+					The configured Camel workflow received a response from ECS.
+				</p>
+			</div>
+
+			<label class="form-label fw-semibold">
+				Raw ECS response
+			</label>
+
+			<pre class="bg-dark text-light p-3 rounded small overflow-auto" th:text="${bookingResponse}">
+        </pre>
+		</div>
+
+	</div>
+
+</body>
+
+</html>

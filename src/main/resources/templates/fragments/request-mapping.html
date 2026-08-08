@@ -166,7 +166,34 @@
 			
 			<div id="request-preview-result" class="mt-3">
 			</div>
-
+			
+			
+			<hr class="my-4">
+			
+			<div class="alert alert-warning">
+			
+				<h6 class="alert-heading">
+					ECS staging operation
+				</h6>
+			
+				<p class="mb-0 small">
+					Save authentication, endpoint and request mappings before testing.
+					This action creates a real staging job.
+				</p>
+			</div>
+			
+			<button type="button" class="btn btn-success w-100" hx-post="/builder/booking/test" hx-include="closest form"
+				hx-target="#booking-execution-result" hx-swap="innerHTML" hx-indicator="#booking-progress" hx-disabled-elt="this"
+				hx-confirm="Create this booking in ECS staging?">
+			
+				<span id="booking-progress" class="htmx-indicator spinner-border spinner-border-sm me-1" aria-hidden="true">
+				</span>
+			
+				Test ECS Staging Booking
+			</button>
+			
+			<div id="booking-execution-result" class="mt-3">
+			</div>
 		</form>
 	</div>
 
