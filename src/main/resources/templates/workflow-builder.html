@@ -35,12 +35,33 @@
 					<button class="btn btn-primary" type="submit">
 						Save Workflow
 					</button>
+					
+					<button type="button" class="btn btn-outline-info" hx-post="/builder/integration/validate"
+						hx-target="#integration-validation-result" hx-swap="innerHTML" hx-indicator="#lifecycle-progress"
+						hx-disabled-elt="this">
+						Validate
+					</button>
+					
+					<button type="button" class="btn btn-success" hx-post="/builder/integration/publish"
+						hx-target="#integration-validation-result" hx-swap="innerHTML" hx-indicator="#lifecycle-progress"
+						hx-disabled-elt="this" hx-confirm="Publish this integration?">
+						Publish
+					</button>
+					
+					<span id="lifecycle-progress" class="htmx-indicator spinner-border spinner-border-sm text-light" role="status">
+					</span>
 				
 				</form>
 
 			</div>
 		</div>
 	</nav>
+	<div class="container-fluid pt-3">
+	
+		<div id="integration-validation-result">
+		</div>
+	
+	</div>
 
 	<div class="container-fluid py-3">
 
@@ -87,9 +108,11 @@
 							ECS
 						</span>
 
-						<span class="badge" th:classappend="${integration.status == 'CONFIGURED'}
-																		            ? ' text-bg-success'
-																		            : ' text-bg-warning'" th:text="${integration.status}">
+						<span id="integration-status-badge" class="badge" th:classappend="${integration.status == 'PUBLISHED'}
+												            ? ' text-bg-success'
+												            : (${integration.status == 'VALIDATED'}
+												                ? ' text-bg-info'
+												                : ' text-bg-warning')" th:text="${integration.status}">
 							DRAFT
 						</span>
 					</div>

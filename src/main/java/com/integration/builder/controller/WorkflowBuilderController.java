@@ -8,12 +8,14 @@ import com.integration.builder.model.BuilderComponent;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.model.IntegrationValidationResult;
 import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
 import com.integration.builder.model.ResponseMappingConfiguration;
 import com.integration.builder.service.AuthenticationTestService;
 import com.integration.builder.service.ConfiguredBookingService;
 import com.integration.builder.service.IntegrationDefinitionService;
+import com.integration.builder.service.IntegrationLifecycleService;
 import com.integration.builder.service.RequestMappingPreviewService;
 
 import lombok.RequiredArgsConstructor;
@@ -36,7 +38,7 @@ public class WorkflowBuilderController {
 	private final AuthenticationTestService authenticationTestService;
 	private final RequestMappingPreviewService requestMappingPreviewService;
 	private final ConfiguredBookingService configuredBookingService;
-	
+	private final IntegrationLifecycleService integrationLifecycleService;
 	
 	@ModelAttribute("mappingTransformations")
 	public MappingTransformation[] populateMappingTransformations() {
@@ -402,6 +404,40 @@ public class WorkflowBuilderController {
 		model.addAttribute("responseMappingPanelVisible", true);
 
 		return "fragments/response-mapping :: panel";
+	}
+	
+	
+	@PostMapping("/builder/integration/validate")
+	public String validateIntegration(Model model) {
+
+		IntegrationValidationResult result = integrationLifecycleService.validate(ECS_INTEGRATION_ID);
+
+		IntegrationDefinition integration = integrationService.getById(ECS_INTEGRATION_ID);
+
+		model.addAttribute("validationResult", result);
+
+		model.addAttribute("integration", integration);
+
+		model.addAttribute("published", false);
+
+		return "fragments/integration-validation-result :: result";
+	}
+	
+	
+	@PostMapping("/builder/integration/publish")
+	public String publishIntegration(Model model) {
+
+		IntegrationValidationResult result = integrationLifecycleService.publish(ECS_INTEGRATION_ID);
+
+		IntegrationDefinition integration = integrationService.getById(ECS_INTEGRATION_ID);
+
+		model.addAttribute("validationResult", result);
+
+		model.addAttribute("integration", integration);
+
+		model.addAttribute("published", result.valid());
+
+		return "fragments/integration-validation-result :: result";
 	}
 	
 	private String readableBookingError(Exception exception) {

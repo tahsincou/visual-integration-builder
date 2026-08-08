@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+	<div th:fragment="result">
+
+		<!-- Update the navbar status badge -->
+		<span id="integration-status-badge" hx-swap-oob="outerHTML:#integration-status-badge" class="badge"
+			th:classappend="${integration.status == 'PUBLISHED'}
+                ? ' text-bg-success'
+                : (${integration.status == 'VALIDATED'}
+                    ? ' text-bg-info'
+                    : ' text-bg-warning')" th:text="${integration.status}">
+			DRAFT
+		</span>
+
+		<div th:if="${validationResult.valid}" class="alert mb-0" th:classappend="${published}
+                ? ' alert-success'
+                : ' alert-info'">
+
+			<h6 class="alert-heading" th:text="${published}
+                ? 'Integration published'
+                : 'Integration validation succeeded'">
+			</h6>
+
+			<p class="mb-0" th:text="${published}
+                ? 'The integration is ready for configured booking execution.'
+                : 'The integration configuration and workflow are valid.'">
+			</p>
+		</div>
+
+		<div th:unless="${validationResult.valid}" class="alert alert-danger mb-0">
+
+			<h6 class="alert-heading">
+				Integration validation failed
+			</h6>
+
+			<p>
+				Fix the following problems:
+			</p>
+
+			<ul class="mb-0">
+
+				<li th:each="error : ${validationResult.errors}" th:text="${error}">
+					Validation error
+				</li>
+
+			</ul>
+		</div>
+
+	</div>
+
+</body>
+
+</html>

@@ -71,6 +71,8 @@ public class IntegrationDefinitionService {
 		IntegrationDefinition integration = getById(integrationId);
 
 		integration.setWorkflowJson(workflowJson);
+		
+		markAsDraft(integration);
 	}
 	
 	public void updateAuthentication(String integrationId, AuthenticationConfiguration submittedConfiguration) {
@@ -89,9 +91,14 @@ public class IntegrationDefinitionService {
 		}
 
 		integration.setAuthentication(submittedConfiguration);
-		integration.setStatus("CONFIGURED");
+		markAsDraft(integration);
 	}
 
+	
+	private void markAsDraft(IntegrationDefinition integration) {
+		integration.setStatus("DRAFT");
+	}
+	
 	private IntegrationDefinition createEcsIntegration() {
 
 		AuthenticationConfiguration authentication = new AuthenticationConfiguration();
@@ -133,7 +140,7 @@ public class IntegrationDefinitionService {
 	            getById(integrationId);
 
 	    integration.setHttpRequest(configuration);
-	    integration.setStatus("CONFIGURED");
+	    markAsDraft(integration);
 	}
 
 	private void validateHttpRequest(HttpRequestConfiguration configuration) {
@@ -194,6 +201,8 @@ public class IntegrationDefinitionService {
 	            getById(integrationId);
 
 	    integration.setRequestMapping(configuration);
+	    
+	    markAsDraft(integration);
 	}
 
 	
@@ -302,6 +311,8 @@ public class IntegrationDefinitionService {
 		IntegrationDefinition integration = getById(integrationId);
 
 		integration.setResponseMapping(configuration);
+		
+		markAsDraft(integration);
 	}
 
 	public void addResponseMappingRow(ResponseMappingConfiguration configuration) {
