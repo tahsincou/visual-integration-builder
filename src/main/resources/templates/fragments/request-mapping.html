@@ -134,6 +134,38 @@
 				hx-indicator="#mapping-progress" formnovalidate>
 				Add Mapping
 			</button>
+			
+			<hr class="my-4">
+
+			<div class="mb-3">
+
+			    <label for="bookingJson"
+			           class="form-label fw-semibold">
+			        Sample canonical booking
+			    </label>
+
+			    <textarea id="bookingJson"
+			              name="bookingJson"
+			              class="form-control font-monospace"
+			              rows="12"
+			              th:text="${bookingJson != null
+			                    and !#strings.isEmpty(bookingJson)
+			                    ? bookingJson
+			                    : sampleBookingJson}">
+			    </textarea>
+			</div>
+
+			<button type="button" class="btn btn-outline-success w-100" hx-post="/builder/request-mapping/preview"
+				hx-include="closest form" hx-target="#request-preview-result" hx-swap="innerHTML" hx-indicator="#preview-progress">
+			
+				<span id="preview-progress" class="htmx-indicator spinner-border spinner-border-sm me-1" aria-hidden="true">
+				</span>
+			
+				Preview Courier Request
+			</button>
+			
+			<div id="request-preview-result" class="mt-3">
+			</div>
 
 		</form>
 	</div>

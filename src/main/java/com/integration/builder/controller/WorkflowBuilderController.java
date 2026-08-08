@@ -10,6 +10,9 @@ import com.integration.builder.model.IntegrationDefinition;
 import com.integration.builder.model.RequestMappingConfiguration;
 import com.integration.builder.service.AuthenticationTestService;
 import com.integration.builder.service.IntegrationDefinitionService;
+import com.integration.builder.service.RequestMappingPreviewService;
+
+import lombok.RequiredArgsConstructor;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,17 +23,49 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 @Controller
+@RequiredArgsConstructor
 public class WorkflowBuilderController {
 
 	private static final String ECS_INTEGRATION_ID = "ecs";
 
 	private final IntegrationDefinitionService integrationService;
 	private final AuthenticationTestService authenticationTestService;
+	private final RequestMappingPreviewService requestMappingPreviewService;
+	
+	@ModelAttribute("sampleBookingJson")
+	public String sampleBookingJson() {
 
-	public WorkflowBuilderController(IntegrationDefinitionService integrationService,
-			AuthenticationTestService authenticationTestService) {
-		this.integrationService = integrationService;
-		this.authenticationTestService = authenticationTestService;
+		return """
+				{
+				  "carrierCode": "ECS",
+				  "reference": "POC-10001",
+				  "requestedDeliveryAt": "2026-08-10T15:30:00",
+				  "departmentName": "Development",
+				  "bookedBy": "Tahsin",
+				  "costCentre": "POC",
+				  "sender": {
+				    "name": "Demo Sender",
+				    "address": "Dhaka",
+				    "postalCode": "1205",
+				    "contactNumber": "01700000000",
+				    "eori": "0123456789"
+				  },
+				  "recipient": {
+				    "name": "Demo Recipient",
+				    "address": "Singapore",
+				    "postalCode": "018958",
+				    "contactNumber": "69874255",
+				    "eori": "9876543210"
+				  },
+				  "notes": "Visual integration builder test",
+				  "parcel": {
+				    "weight": 1.2,
+				    "quantity": 1,
+				    "declaredValue": 25,
+				    "contentType": "Non Documents"
+				  }
+				}
+				""";
 	}
 
 	@GetMapping("/builder")
@@ -178,6 +213,11 @@ public class WorkflowBuilderController {
 	
 	@PostMapping("/builder/request-mapping/rows/add")
 	public String addRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
+			  @RequestParam(
+		                required = false,
+		                defaultValue = ""
+		        )
+		        String bookingJson,
 			Model model) {
 
 		integrationService.addMappingRow(requestMappingConfiguration);
@@ -185,6 +225,8 @@ public class WorkflowBuilderController {
 		model.addAttribute("requestMappingConfiguration", requestMappingConfiguration);
 
 		model.addAttribute("requestMappingPanelVisible", true);
+		
+		model.addAttribute("bookingJson", bookingJson);
 
 		return "fragments/request-mapping :: panel";
 	}
@@ -192,6 +234,11 @@ public class WorkflowBuilderController {
 	
 	@PostMapping("/builder/request-mapping/rows/remove")
 	public String removeRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
+			  @RequestParam(
+		                required = false,
+		                defaultValue = ""
+		        )
+		        String bookingJson,
 			@RequestParam int mappingIndex,
 			Model model) {
 
@@ -206,42 +253,49 @@ public class WorkflowBuilderController {
 		model.addAttribute("requestMappingConfiguration", requestMappingConfiguration);
 
 		model.addAttribute("requestMappingPanelVisible", true);
+		
+		model.addAttribute("bookingJson", bookingJson);
 
 		return "fragments/request-mapping :: panel";
 	}
 	
 	@PostMapping("/builder/http-request")
-	public String saveHttpRequest(
-	        @ModelAttribute
-	        HttpRequestConfiguration httpRequestConfiguration,
-	        RedirectAttributes redirectAttributes
-	) {
+	public String saveHttpRequest(@ModelAttribute HttpRequestConfiguration httpRequestConfiguration,
+			RedirectAttributes redirectAttributes) {
 
-	    try {
-	        integrationService.updateHttpRequest(
-	                ECS_INTEGRATION_ID,
-	                httpRequestConfiguration
-	        );
+		try {
+			integrationService.updateHttpRequest(ECS_INTEGRATION_ID, httpRequestConfiguration);
 
-	        redirectAttributes.addFlashAttribute(
-	                "successMessage",
-	                "ECS booking endpoint saved"
-	        );
+			redirectAttributes.addFlashAttribute("successMessage", "ECS booking endpoint saved");
 
-	    } catch (IllegalArgumentException exception) {
+		} catch (IllegalArgumentException exception) {
 
-	        redirectAttributes.addFlashAttribute(
-	                "errorMessage",
-	                exception.getMessage()
-	        );
+			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
 
-	        redirectAttributes.addFlashAttribute(
-	                "httpRequestConfiguration",
-	                httpRequestConfiguration
-	        );
-	    }
+			redirectAttributes.addFlashAttribute("httpRequestConfiguration", httpRequestConfiguration);
+		}
 
-	    return "redirect:/builder";
+		return "redirect:/builder";
+	}
+	
+	@PostMapping("/builder/request-mapping/preview")
+	public String previewRequestMapping(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
+
+			@RequestParam String bookingJson,
+
+			Model model) {
+
+		try {
+			String previewJson = requestMappingPreviewService.preview(bookingJson, requestMappingConfiguration);
+
+			model.addAttribute("previewJson", previewJson);
+
+		} catch (Exception exception) {
+
+			model.addAttribute("previewErrorMessage", exception.getMessage());
+		}
+
+		return "fragments/request-preview :: result";
 	}
 
 	private String readableMessage(Exception exception) {

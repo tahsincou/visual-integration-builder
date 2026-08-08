@@ -19,223 +19,153 @@ import tools.jackson.databind.ObjectMapper;
 @RequiredArgsConstructor
 public class RequestMappingEngine {
 
-    private final ObjectMapper objectMapper;
+	private final ObjectMapper objectMapper;
 
-    public Map<String, Object> map(
-            Object source,
-            RequestMappingConfiguration configuration
-    ) {
+	public Map<String, Object> map(Object source, RequestMappingConfiguration configuration) {
 
-        if (source == null) {
-            throw new MappingExecutionException(
-                    "Mapping source is required"
-            );
-        }
+		if (source == null) {
+			throw new MappingExecutionException("Mapping source is required");
+		}
 
-        if (configuration == null
-                || configuration.getMappings() == null) {
+		if (configuration == null || configuration.getMappings() == null) {
 
-            throw new MappingExecutionException(
-                    "Request mapping configuration is required"
-            );
-        }
+			throw new MappingExecutionException("Request mapping configuration is required");
+		}
 
-        JsonNode sourceTree =
-                objectMapper.valueToTree(source);
+		JsonNode sourceTree = objectMapper.valueToTree(source);
 
-        Map<String, Object> target =
-                new LinkedHashMap<>();
+		Map<String, Object> target = new LinkedHashMap<>();
 
-        for (FieldMapping mapping :
-                configuration.getMappings()) {
+		for (FieldMapping mapping : configuration.getMappings()) {
 
-            Object value = resolveValue(
-                    sourceTree,
-                    mapping
-            );
+			if (mapping.getTargetField() == null || mapping.getTargetField().isBlank()) {
 
-            value = applyTransformation(
-                    value,
-                    mapping
-            );
+				throw new MappingExecutionException("Courier target field is required");
+			}
 
-            validateRequiredValue(
-                    value,
-                    mapping
-            );
+			Object value = resolveValue(sourceTree, mapping);
 
-            /*
-             * Optional missing values are not added to the
-             * courier request.
-             */
-            if (!isEmpty(value)) {
-                target.put(
-                        mapping.getTargetField(),
-                        value
-                );
-            }
-        }
+			value = applyTransformation(value, mapping);
 
-        return target;
-    }
+			validateRequiredValue(value, mapping);
 
-    private Object resolveValue(
-            JsonNode sourceTree,
-            FieldMapping mapping
-    ) {
+			/*
+			 * Optional missing values are not added to the courier request.
+			 */
+			if (!isEmpty(value)) {
+				target.put(mapping.getTargetField(), value);
+			}
+		}
 
-        Object sourceValue = readSourceValue(
-                sourceTree,
-                mapping.getSourceField()
-        );
+		return target;
+	}
 
-        if (isEmpty(sourceValue)) {
-            return mapping.getDefaultValue();
-        }
+	private Object resolveValue(JsonNode sourceTree, FieldMapping mapping) {
 
-        return sourceValue;
-    }
+		Object sourceValue = readSourceValue(sourceTree, mapping.getSourceField());
 
-    private Object readSourceValue(
-            JsonNode sourceTree,
-            String sourceField
-    ) {
+		if (isEmpty(sourceValue)) {
+			return mapping.getDefaultValue();
+		}
 
-        if (sourceField == null
-                || sourceField.isBlank()) {
-            return null;
-        }
+		return sourceValue;
+	}
 
-        JsonNode current = sourceTree;
+	private Object readSourceValue(JsonNode sourceTree, String sourceField) {
 
-        for (String field :
-                sourceField.split("\\.")) {
+		if (sourceField == null || sourceField.isBlank()) {
+			return null;
+		}
 
-            if (field.isBlank()) {
-                throw new MappingExecutionException(
-                        "Invalid source field: "
-                                + sourceField
-                );
-            }
+		JsonNode current = sourceTree;
 
-            current = current.get(field);
+		for (String field : sourceField.split("\\.")) {
 
-            if (current == null || current.isNull()) {
-                return null;
-            }
-        }
+			if (field.isBlank()) {
+				throw new MappingExecutionException("Invalid source field: " + sourceField);
+			}
 
-        if (current.isTextual()) {
-            return current.asText();
-        }
+			current = current.get(field);
 
-        if (current.isInt()) {
-            return current.asInt();
-        }
+			if (current == null || current.isNull()) {
+				return null;
+			}
+		}
 
-        if (current.isLong()) {
-            return current.asLong();
-        }
+		if (current.isTextual()) {
+			return current.asText();
+		}
 
-        if (current.isFloatingPointNumber()) {
-            return current.decimalValue();
-        }
+		if (current.isInt()) {
+			return current.asInt();
+		}
 
-        if (current.isBoolean()) {
-            return current.asBoolean();
-        }
+		if (current.isLong()) {
+			return current.asLong();
+		}
 
-        return current.toString();
-    }
+		if (current.isFloatingPointNumber()) {
+			return current.decimalValue();
+		}
 
-    private Object applyTransformation(
-            Object value,
-            FieldMapping mapping
-    ) {
+		if (current.isBoolean()) {
+			return current.asBoolean();
+		}
 
-        if (isEmpty(value)) {
-            return value;
-        }
+		return current.toString();
+	}
 
-        MappingTransformation transformation =
-                mapping.getTransformation();
+	private Object applyTransformation(Object value, FieldMapping mapping) {
 
-        if (transformation == null
-                || transformation
-                    == MappingTransformation.NONE) {
+		if (isEmpty(value)) {
+			return value;
+		}
 
-            return value;
-        }
+		MappingTransformation transformation = mapping.getTransformation();
 
-        return switch (transformation) {
+		if (transformation == null || transformation == MappingTransformation.NONE) {
 
-            case DATE_FORMAT ->
-                    formatDate(
-                            value,
-                            mapping.getFormatPattern()
-                    );
+			return value;
+		}
 
-            case TO_STRING ->
-                    String.valueOf(value);
+		return switch (transformation) {
 
-            case UPPERCASE ->
-                    String.valueOf(value)
-                            .toUpperCase(Locale.ROOT);
+		case DATE_FORMAT -> formatDate(value, mapping.getFormatPattern());
 
-            case LOWERCASE ->
-                    String.valueOf(value)
-                            .toLowerCase(Locale.ROOT);
+		case TO_STRING -> String.valueOf(value);
 
-            case NONE -> value;
-        };
-    }
+		case UPPERCASE -> String.valueOf(value).toUpperCase(Locale.ROOT);
 
-    private String formatDate(
-            Object value,
-            String formatPattern
-    ) {
+		case LOWERCASE -> String.valueOf(value).toLowerCase(Locale.ROOT);
 
-        try {
-            LocalDateTime date =
-                    LocalDateTime.parse(
-                            String.valueOf(value),
-                            DateTimeFormatter.ISO_LOCAL_DATE_TIME
-                    );
+		case NONE -> value;
+		};
+	}
 
-            DateTimeFormatter targetFormatter =
-                    DateTimeFormatter.ofPattern(
-                            formatPattern
-                    );
+	private String formatDate(Object value, String formatPattern) {
 
-            return date.format(targetFormatter);
+		try {
+			LocalDateTime date = LocalDateTime.parse(String.valueOf(value), DateTimeFormatter.ISO_LOCAL_DATE_TIME);
 
-        } catch (Exception exception) {
-            throw new MappingExecutionException(
-                    "Could not format date value: " + value,
-                    exception
-            );
-        }
-    }
+			DateTimeFormatter targetFormatter = DateTimeFormatter.ofPattern(formatPattern);
 
-    private void validateRequiredValue(
-            Object value,
-            FieldMapping mapping
-    ) {
+			return date.format(targetFormatter);
 
-        if (mapping.isRequired() && isEmpty(value)) {
-            throw new MappingExecutionException(
-                    "Required mapping produced no value: "
-                            + mapping.getSourceField()
-                            + " -> "
-                            + mapping.getTargetField()
-            );
-        }
-    }
+		} catch (Exception exception) {
+			throw new MappingExecutionException("Could not format date value: " + value, exception);
+		}
+	}
 
-    private boolean isEmpty(Object value) {
+	private void validateRequiredValue(Object value, FieldMapping mapping) {
 
-        return value == null
-                || value instanceof String text
-                && text.isBlank();
-    }
+		if (mapping.isRequired() && isEmpty(value)) {
+			throw new MappingExecutionException("Required mapping produced no value: " + mapping.getSourceField()
+					+ " -> " + mapping.getTargetField());
+		}
+	}
+
+	private boolean isEmpty(Object value) {
+
+		return value == null || value instanceof String text && text.isBlank();
+	}
 }
