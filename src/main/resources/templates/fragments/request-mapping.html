@@ -40,6 +40,8 @@
 
 		<form id="request-mapping-form" th:action="@{/builder/request-mapping}"
 			th:object="${requestMappingConfiguration}" method="post">
+			
+			<input type="hidden" name="integrationId" th:value="${selectedIntegration.id}">
 
 			<div class="table-responsive">
 

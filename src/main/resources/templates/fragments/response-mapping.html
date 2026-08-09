@@ -34,7 +34,7 @@
 
 		<form id="response-mapping-form" th:action="@{/builder/response-mapping}"
 			th:object="${responseMappingConfiguration}" method="post">
-
+			<input type="hidden" name="integrationId" th:value="${selectedIntegration.id}">
 			<div class="d-flex justify-content-end mb-3">
 
 				<button type="submit" class="btn btn-outline-primary btn-sm"

@@ -31,21 +31,33 @@
 				<form id="workflow-save-form" th:action="@{/builder/workflow}" method="post">
 				
 					<input id="workflow-json" type="hidden" name="workflowJson">
+					<input type="hidden" name="integrationId" th:value="${selectedIntegration.id}">
 				
 					<button class="btn btn-primary" type="submit">
 						Save Workflow
 					</button>
 					
-					<button type="button" class="btn btn-outline-info" hx-post="/builder/integration/validate"
-						hx-target="#integration-validation-result" hx-swap="innerHTML" hx-indicator="#lifecycle-progress"
-						hx-disabled-elt="this">
-						Validate
+					<button type="button"
+					        class="btn btn-outline-info"
+					        hx-post="/builder/integration/validate"
+					        hx-include="#workflow-save-form"
+					        hx-target="#integration-validation-result"
+					        hx-swap="innerHTML"
+					        hx-indicator="#lifecycle-progress"
+					        hx-disabled-elt="this">
+					    Validate
 					</button>
 					
-					<button type="button" class="btn btn-success" hx-post="/builder/integration/publish"
-						hx-target="#integration-validation-result" hx-swap="innerHTML" hx-indicator="#lifecycle-progress"
-						hx-disabled-elt="this" hx-confirm="Publish this integration?">
-						Publish
+					<button type="button"
+					        class="btn btn-success"
+					        hx-post="/builder/integration/publish"
+					        hx-include="#workflow-save-form"
+					        hx-target="#integration-validation-result"
+					        hx-swap="innerHTML"
+					        hx-indicator="#lifecycle-progress"
+					        hx-disabled-elt="this"
+					        hx-confirm="Publish this integration?">
+					    Publish
 					</button>
 					
 					<span id="lifecycle-progress" class="htmx-indicator spinner-border spinner-border-sm text-light" role="status">
@@ -63,6 +75,52 @@
 	
 	</div>
 
+	
+	<div class="container-fluid pt-3">
+	
+		<div class="card shadow-sm">
+			<div class="card-body">
+	
+				<div class="row g-3 align-items-end">
+	
+					<div class="col-md-8">
+						<label for="integrationSelector" class="form-label">
+							Selected integration
+						</label>
+	
+						<form method="get" th:action="@{/builder}">
+	
+							<div class="input-group">
+	
+								<select id="integrationSelector" name="integrationId" class="form-select">
+	
+									<option th:each="item : ${integrations}" th:value="${item.id}" th:text="${item.name
+		                                            + ' (' + item.carrierCode + ')'}" th:selected="${selectedIntegration != null
+		                                            and item.id == selectedIntegration.id}">
+									</option>
+	
+								</select>
+	
+								<button type="submit" class="btn btn-primary">
+									Open
+								</button>
+							</div>
+						</form>
+					</div>
+	
+					<div class="col-md-4">
+	
+						<button type="button" class="btn btn-outline-primary w-100" data-bs-toggle="modal"
+							data-bs-target="#createIntegrationModal">
+							Create Integration
+						</button>
+	
+					</div>
+				</div>
+			</div>
+		</div>
+	</div>
+	
 	<div class="container-fluid py-3">
 
 		<div class="row g-3">
@@ -153,6 +211,7 @@
 							<form th:action="@{/builder/authentication}" th:object="${authenticationConfiguration}"
 								method="post">
 
+								<input type="hidden" name="integrationId" th:value="${selectedIntegration.id}">
 								<div class="mb-3">
 
 									<label for="authenticationType" class="form-label">
@@ -237,6 +296,7 @@
 						          th:object="${httpRequestConfiguration}"
 						          method="post">
 
+								<input type="hidden" name="integrationId" th:value="${selectedIntegration.id}">
 						        <div class="mb-3">
 
 						            <label for="bookingUrl"
@@ -316,6 +376,62 @@
 		</div>
 	</div>
 	
+	
+	<div class="modal fade" id="createIntegrationModal" tabindex="-1" aria-hidden="true">
+	
+		<div class="modal-dialog">
+			<div class="modal-content">
+	
+				<form method="post" th:action="@{/builder/integrations}" th:object="${createIntegrationRequest}">
+	
+					<div class="modal-header">
+						<h5 class="modal-title">
+							Create integration
+						</h5>
+	
+						<button type="button" class="btn-close" data-bs-dismiss="modal">
+						</button>
+					</div>
+	
+					<div class="modal-body">
+	
+						<div class="mb-3">
+							<label class="form-label">
+								Integration name
+							</label>
+	
+							<input type="text" class="form-control" th:field="*{name}" placeholder="CAB9 Integration"
+								required>
+						</div>
+	
+						<div>
+							<label class="form-label">
+								Carrier code
+							</label>
+	
+							<input type="text" class="form-control" th:field="*{carrierCode}" placeholder="CAB9" required>
+	
+							<div class="form-text">
+								Use a unique code such as ECS or CAB9.
+							</div>
+						</div>
+	
+					</div>
+	
+					<div class="modal-footer">
+						<button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+							Cancel
+						</button>
+	
+						<button type="submit" class="btn btn-primary">
+							Create
+						</button>
+					</div>
+	
+				</form>
+			</div>
+		</div>
+	</div>
 	
 	<textarea id="saved-workflow-json" class="d-none" th:text="${integration.workflowJson}">
 																		</textarea>

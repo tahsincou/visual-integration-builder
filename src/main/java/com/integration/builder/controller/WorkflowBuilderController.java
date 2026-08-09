@@ -5,6 +5,7 @@ import java.util.List;
 import com.integration.builder.model.AuthenticationConfiguration;
 import com.integration.builder.model.BookingExecutionResult;
 import com.integration.builder.model.BuilderComponent;
+import com.integration.builder.model.CreateIntegrationRequest;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
@@ -31,8 +32,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 @Controller
 @RequiredArgsConstructor
 public class WorkflowBuilderController {
-
-	private static final String ECS_INTEGRATION_ID = "ecs";
 
 	private final IntegrationDefinitionService integrationService;
 	private final AuthenticationTestService authenticationTestService;
@@ -81,143 +80,142 @@ public class WorkflowBuilderController {
 	}
 
 	@GetMapping("/builder")
-	public String showBuilder(Model model) {
+	public String showBuilder(@RequestParam(required = false) String integrationId, Model model) {
 
-		IntegrationDefinition integration = integrationService.getById(ECS_INTEGRATION_ID);
+		List<IntegrationDefinition> integrations = integrationService.findAll();
 
-		model.addAttribute("integration", integration);
+		IntegrationDefinition selectedIntegration = null;
 
-		if (!model.containsAttribute("authenticationConfiguration")) {
+		if (!integrations.isEmpty()) {
+			selectedIntegration = integrationId == null ? integrations.getFirst()
+					: integrationService.findById(integrationId);
+		}
 
-			AuthenticationConfiguration saved = integration.getAuthentication();
+		model.addAttribute("integrations", integrations);
+		model.addAttribute("createIntegrationRequest", new CreateIntegrationRequest());
 
-			AuthenticationConfiguration form = new AuthenticationConfiguration();
+		if (selectedIntegration != null) {
 
-			form.setType(saved.getType());
-			form.setTokenUrl(saved.getTokenUrl());
-			form.setUsername(saved.getUsername());
+			model.addAttribute("selectedIntegration", selectedIntegration);
 
-			/*
-			 * Never send the saved password back to the browser.
-			 */
-			form.setPassword("");
+			// Keep this temporarily because the existing template
+			// still uses ${integration}.
+			model.addAttribute("integration", selectedIntegration);
 
-			model.addAttribute("authenticationConfiguration", form);
+			model.addAttribute("authenticationConfiguration", selectedIntegration.getAuthentication());
+
+			model.addAttribute("httpRequestConfiguration", selectedIntegration.getHttpRequest());
+
+			model.addAttribute("requestMappingConfiguration",
+					copyRequestMapping(selectedIntegration.getRequestMapping()));
+
+			model.addAttribute("responseMappingConfiguration",
+					copyResponseMapping(selectedIntegration.getResponseMapping()));
 		}
 
 		model.addAttribute("components", List.of(
 				new BuilderComponent("authentication", "Authentication", "Configure courier authentication",
 						"bi-shield-lock"),
-				new BuilderComponent("request-mapping", "Request Mapping", "Map booking fields to courier fields",
+				new BuilderComponent("request-mapping", "Request Mapping", "Map canonical fields to courier fields",
 						"bi-arrow-left-right"),
 				new BuilderComponent("http-request", "HTTP Request", "Configure the courier API endpoint", "bi-globe"),
-				new BuilderComponent("response-mapping", "Response Mapping", "Map the courier response",
-						"bi-arrow-return-left"),
-				new BuilderComponent("output", "Output", "Return the booking result", "bi-box-arrow-right")));
-
-		
-		if (!model.containsAttribute("httpRequestConfiguration")) {
-
-			HttpRequestConfiguration saved = integration.getHttpRequest();
-
-			HttpRequestConfiguration form = new HttpRequestConfiguration();
-
-			form.setUrl(saved.getUrl());
-			form.setMethod(saved.getMethod());
-			form.setContentType(saved.getContentType());
-
-			model.addAttribute("httpRequestConfiguration", form);
-		}
-		
-		if (!model.containsAttribute("requestMappingConfiguration")) {
-
-			RequestMappingConfiguration form = copyRequestMapping(integration.getRequestMapping());
-
-			model.addAttribute("requestMappingConfiguration", form);
-		}
-		
-		if (!model.containsAttribute("responseMappingConfiguration")) {
-
-			ResponseMappingConfiguration form = copyResponseMapping(integration.getResponseMapping());
-
-			model.addAttribute("responseMappingConfiguration", form);
-		}
+				new BuilderComponent("response-mapping", "Response Mapping", "Map courier response fields",
+						"bi-braces"),
+				new BuilderComponent("output", "Output", "Return the canonical booking response",
+						"bi-box-arrow-right")));
 
 		return "workflow-builder";
 	}
 
-	
-	
-	@PostMapping("/builder/request-mapping")
-	public String saveRequestMapping(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
+	@PostMapping("/builder/integrations")
+	public String createIntegration(@ModelAttribute CreateIntegrationRequest request,
 			RedirectAttributes redirectAttributes) {
 
 		try {
-			integrationService.updateRequestMapping(ECS_INTEGRATION_ID, requestMappingConfiguration);
+			IntegrationDefinition integration = integrationService.create(request);
 
-			redirectAttributes.addFlashAttribute("successMessage", "ECS request mappings saved");
-			
-			redirectAttributes.addFlashAttribute(
-			        "selectedConfigurationPanel",
-			        "request-mapping"
-			);
+			redirectAttributes.addFlashAttribute("successMessage", "Integration created successfully");
+
+			return "redirect:/builder?integrationId=" + integration.getId();
 
 		} catch (IllegalArgumentException exception) {
 
 			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
 
-			redirectAttributes.addFlashAttribute("requestMappingConfiguration", requestMappingConfiguration);
+			return "redirect:/builder";
 		}
+	}
+	
+	@PostMapping("/builder/request-mapping")
+	public String saveRequestMapping(
+	        @RequestParam String integrationId,
+	        @ModelAttribute RequestMappingConfiguration configuration,
+	        RedirectAttributes redirectAttributes
+	) {
 
-		
-		redirectAttributes.addFlashAttribute(
-		        "selectedConfigurationPanel",
-		        "request-mapping"
-		);
-		return "redirect:/builder";
+	    try {
+	        integrationService.updateRequestMapping(
+	                integrationId,
+	                configuration
+	        );
+
+	        redirectAttributes.addFlashAttribute(
+	                "successMessage",
+	                "Request mappings saved"
+	        );
+
+	    } catch (IllegalArgumentException exception) {
+	        redirectAttributes.addFlashAttribute(
+	                "errorMessage",
+	                exception.getMessage()
+	        );
+	    }
+
+	    return "redirect:/builder?integrationId=" + integrationId;
 	}
 	
 	@PostMapping("/builder/authentication")
-	public String saveAuthentication(@ModelAttribute AuthenticationConfiguration authenticationConfiguration,
-			RedirectAttributes redirectAttributes) {
+	public String saveAuthentication(@RequestParam String integrationId,
+			@ModelAttribute AuthenticationConfiguration configuration, RedirectAttributes redirectAttributes) {
 
-		integrationService.updateAuthentication(ECS_INTEGRATION_ID, authenticationConfiguration);
+		integrationService.updateAuthentication(integrationId, configuration);
 
-		redirectAttributes.addFlashAttribute("successMessage", "ECS authentication configuration saved");
+		redirectAttributes.addFlashAttribute("successMessage", "Authentication configuration saved");
 
-		return "redirect:/builder";
+		return "redirect:/builder?integrationId=" + integrationId;
 	}
 	
 	@PostMapping("/builder/authentication/test")
-	public String testAuthentication(@ModelAttribute AuthenticationConfiguration authenticationConfiguration,
+	public String testAuthentication(@RequestParam String integrationId,
+			@ModelAttribute AuthenticationConfiguration authenticationConfiguration,
 			RedirectAttributes redirectAttributes) {
 
 		try {
 			/*
 			 * First store the values entered on the visual screen.
 			 */
-			integrationService.updateAuthentication(ECS_INTEGRATION_ID, authenticationConfiguration);
+			integrationService.updateAuthentication(integrationId, authenticationConfiguration);
 
 			/*
 			 * Then test that server-side configuration through Camel.
 			 */
-			authenticationTestService.test(ECS_INTEGRATION_ID);
+			authenticationTestService.test(integrationId);
 
-			redirectAttributes.addFlashAttribute("successMessage", "ECS staging authentication succeeded");
+			redirectAttributes.addFlashAttribute("successMessage", "Authentication succeeded");
 
 		} catch (Exception exception) {
 
 			redirectAttributes.addFlashAttribute("errorMessage", readableMessage(exception));
 		}
 
-		return "redirect:/builder";
+		return "redirect:/builder?integrationId=" + integrationId;
 	}
 	
 	@PostMapping("/builder/workflow")
-	public String saveWorkflow(@RequestParam String workflowJson, RedirectAttributes redirectAttributes) {
+	public String saveWorkflow(@RequestParam String integrationId, @RequestParam String workflowJson, RedirectAttributes redirectAttributes) {
 
 		try {
-			integrationService.updateWorkflow(ECS_INTEGRATION_ID, workflowJson);
+			integrationService.updateWorkflow(integrationId, workflowJson);
 
 			redirectAttributes.addFlashAttribute("successMessage", "Workflow saved successfully");
 
@@ -226,25 +224,23 @@ public class WorkflowBuilderController {
 			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
 		}
 
-		return "redirect:/builder";
+		return "redirect:/builder?integrationId=" + integrationId;
 	}
 	
 	
 	@PostMapping("/builder/request-mapping/rows/add")
-	public String addRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
-			  @RequestParam(
-		                required = false,
-		                defaultValue = ""
-		        )
-		        String bookingJson,
-			Model model) {
+	public String addRequestMappingRow(@RequestParam String integrationId,
+			@ModelAttribute RequestMappingConfiguration configuration,
+			@RequestParam(required = false, defaultValue = "") String bookingJson, Model model) {
 
-		integrationService.addMappingRow(requestMappingConfiguration);
+		integrationService.addMappingRow(configuration);
 
-		model.addAttribute("requestMappingConfiguration", requestMappingConfiguration);
+		model.addAttribute("requestMappingConfiguration", configuration);
+
+		model.addAttribute("selectedIntegration", integrationService.getById(integrationId));
 
 		model.addAttribute("requestMappingPanelVisible", true);
-		
+
 		model.addAttribute("bookingJson", bookingJson);
 
 		return "fragments/request-mapping :: panel";
@@ -252,40 +248,37 @@ public class WorkflowBuilderController {
 	
 	
 	@PostMapping("/builder/request-mapping/rows/remove")
-	public String removeRequestMappingRow(@ModelAttribute RequestMappingConfiguration requestMappingConfiguration,
-			  @RequestParam(
-		                required = false,
-		                defaultValue = ""
-		        )
-		        String bookingJson,
-			@RequestParam int mappingIndex,
+	public String removeRequestMappingRow(@RequestParam String integrationId,
+			@ModelAttribute RequestMappingConfiguration configuration,
+			@RequestParam(required = false, defaultValue = "") String bookingJson, @RequestParam int mappingIndex,
 			Model model) {
 
 		try {
-			integrationService.removeMappingRow(requestMappingConfiguration, mappingIndex);
+			integrationService.removeMappingRow(configuration, mappingIndex);
 
 		} catch (IllegalArgumentException exception) {
-
 			model.addAttribute("mappingErrorMessage", exception.getMessage());
 		}
 
-		model.addAttribute("requestMappingConfiguration", requestMappingConfiguration);
+		model.addAttribute("requestMappingConfiguration", configuration);
+
+		model.addAttribute("selectedIntegration", integrationService.getById(integrationId));
 
 		model.addAttribute("requestMappingPanelVisible", true);
-		
+
 		model.addAttribute("bookingJson", bookingJson);
 
 		return "fragments/request-mapping :: panel";
 	}
 	
 	@PostMapping("/builder/http-request")
-	public String saveHttpRequest(@ModelAttribute HttpRequestConfiguration httpRequestConfiguration,
+	public String saveHttpRequest(@RequestParam String integrationId, @ModelAttribute HttpRequestConfiguration httpRequestConfiguration,
 			RedirectAttributes redirectAttributes) {
 
 		try {
-			integrationService.updateHttpRequest(ECS_INTEGRATION_ID, httpRequestConfiguration);
+			integrationService.updateHttpRequest(integrationId, httpRequestConfiguration);
 
-			redirectAttributes.addFlashAttribute("successMessage", "ECS booking endpoint saved");
+			redirectAttributes.addFlashAttribute("successMessage", "Booking endpoint saved");
 
 		} catch (IllegalArgumentException exception) {
 
@@ -294,7 +287,7 @@ public class WorkflowBuilderController {
 			redirectAttributes.addFlashAttribute("httpRequestConfiguration", httpRequestConfiguration);
 		}
 
-		return "redirect:/builder";
+		return "redirect:/builder?integrationId=" + integrationId;
 	}
 	
 	@PostMapping("/builder/request-mapping/preview")
@@ -318,12 +311,12 @@ public class WorkflowBuilderController {
 	}
 	
 	@PostMapping("/builder/booking/test")
-	public String testConfiguredBooking(@RequestParam String bookingJson, Model model) {
+	public String testConfiguredBooking(@RequestParam String integrationId,@RequestParam String bookingJson, Model model) {
 
 		try {
 			BookingExecutionResult result =
 			        configuredBookingService.execute(
-			                ECS_INTEGRATION_ID,
+			        		integrationId,
 			                bookingJson
 			        );
 
@@ -337,8 +330,6 @@ public class WorkflowBuilderController {
 			        result.bookingResponse()
 			);
 
-			//model.addAttribute("bookingResponse", courierResponse);
-
 		} catch (Exception exception) {
 
 			model.addAttribute("bookingErrorMessage", readableBookingError(exception));
@@ -349,13 +340,13 @@ public class WorkflowBuilderController {
 	
 	
 	@PostMapping("/builder/response-mapping")
-	public String saveResponseMapping(@ModelAttribute ResponseMappingConfiguration responseMappingConfiguration,
+	public String saveResponseMapping(@RequestParam String integrationId,@ModelAttribute ResponseMappingConfiguration responseMappingConfiguration,
 			RedirectAttributes redirectAttributes) {
 
 		try {
-			integrationService.updateResponseMapping(ECS_INTEGRATION_ID, responseMappingConfiguration);
+			integrationService.updateResponseMapping(integrationId, responseMappingConfiguration);
 
-			redirectAttributes.addFlashAttribute("successMessage", "ECS response mappings saved");
+			redirectAttributes.addFlashAttribute("successMessage", "Response mappings saved");
 
 		} catch (IllegalArgumentException exception) {
 
@@ -366,18 +357,21 @@ public class WorkflowBuilderController {
 
 		redirectAttributes.addFlashAttribute("selectedConfigurationPanel", "response-mapping");
 
-		return "redirect:/builder";
+		
+		return "redirect:/builder?integrationId=" + integrationId;
 	}
 	
 	
 	
 	@PostMapping("/builder/response-mapping/rows/add")
-	public String addResponseMappingRow(@ModelAttribute ResponseMappingConfiguration responseMappingConfiguration,
-			Model model) {
+	public String addResponseMappingRow(@RequestParam String integrationId,
+			@ModelAttribute ResponseMappingConfiguration configuration, Model model) {
 
-		integrationService.addResponseMappingRow(responseMappingConfiguration);
+		integrationService.addResponseMappingRow(configuration);
 
-		model.addAttribute("responseMappingConfiguration", responseMappingConfiguration);
+		model.addAttribute("responseMappingConfiguration", configuration);
+
+		model.addAttribute("selectedIntegration", integrationService.getById(integrationId));
 
 		model.addAttribute("responseMappingPanelVisible", true);
 
@@ -385,21 +379,19 @@ public class WorkflowBuilderController {
 	}
 
 	@PostMapping("/builder/response-mapping/rows/remove")
-	public String removeResponseMappingRow(@ModelAttribute ResponseMappingConfiguration responseMappingConfiguration,
-
-			@RequestParam int mappingIndex,
-
-			Model model) {
+	public String removeResponseMappingRow(@RequestParam String integrationId,
+			@ModelAttribute ResponseMappingConfiguration configuration, @RequestParam int mappingIndex, Model model) {
 
 		try {
-			integrationService.removeResponseMappingRow(responseMappingConfiguration, mappingIndex);
+			integrationService.removeResponseMappingRow(configuration, mappingIndex);
 
 		} catch (IllegalArgumentException exception) {
-
 			model.addAttribute("responseMappingErrorMessage", exception.getMessage());
 		}
 
-		model.addAttribute("responseMappingConfiguration", responseMappingConfiguration);
+		model.addAttribute("responseMappingConfiguration", configuration);
+
+		model.addAttribute("selectedIntegration", integrationService.getById(integrationId));
 
 		model.addAttribute("responseMappingPanelVisible", true);
 
@@ -408,11 +400,11 @@ public class WorkflowBuilderController {
 	
 	
 	@PostMapping("/builder/integration/validate")
-	public String validateIntegration(Model model) {
+	public String validateIntegration(Model model, @RequestParam String integrationId) {
 
-		IntegrationValidationResult result = integrationLifecycleService.validate(ECS_INTEGRATION_ID);
+		IntegrationValidationResult result = integrationLifecycleService.validate(integrationId);
 
-		IntegrationDefinition integration = integrationService.getById(ECS_INTEGRATION_ID);
+		IntegrationDefinition integration = integrationService.getById(integrationId);
 
 		model.addAttribute("validationResult", result);
 
@@ -425,11 +417,11 @@ public class WorkflowBuilderController {
 	
 	
 	@PostMapping("/builder/integration/publish")
-	public String publishIntegration(Model model) {
+	public String publishIntegration(Model model, @RequestParam String integrationId) {
 
-		IntegrationValidationResult result = integrationLifecycleService.publish(ECS_INTEGRATION_ID);
+		IntegrationValidationResult result = integrationLifecycleService.publish(integrationId);
 
-		IntegrationDefinition integration = integrationService.getById(ECS_INTEGRATION_ID);
+		IntegrationDefinition integration = integrationService.getById(integrationId);
 
 		model.addAttribute("validationResult", result);
 
@@ -442,32 +434,33 @@ public class WorkflowBuilderController {
 	
 	private String readableBookingError(Exception exception) {
 
-		Throwable cause = exception;
+	    Throwable cause = rootCause(exception);
 
-		while (cause.getCause() != null) {
-			cause = cause.getCause();
-		}
+	    String message = cause.getMessage();
 
-		String message = cause.getMessage();
-
-		if (message == null || message.isBlank()) {
-			return "ECS staging booking failed";
-		}
-
-		return "ECS staging booking failed: " + message;
+	    return message == null || message.isBlank()
+	            ? "Staging booking failed"
+	            : "Staging booking failed: " + message;
 	}
-	
-	
+
 	private String readableMessage(Exception exception) {
 
-		Throwable cause = exception;
+		Throwable cause = rootCause(exception);
+
+		return "Authentication failed: " + cause.getMessage();
+	}
+
+	private Throwable rootCause(Throwable throwable) {
+
+		Throwable cause = throwable;
 
 		while (cause.getCause() != null) {
 			cause = cause.getCause();
 		}
 
-		return "ECS authentication failed: " + cause.getMessage();
+		return cause;
 	}
+
 	
 	private RequestMappingConfiguration copyRequestMapping(RequestMappingConfiguration saved) {
 

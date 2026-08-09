@@ -1,11 +1,14 @@
 package com.integration.builder.service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.UUID;
 
 import com.integration.builder.model.AuthenticationConfiguration;
+import com.integration.builder.model.CreateIntegrationRequest;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
@@ -29,20 +32,73 @@ public class IntegrationDefinitionService {
     private final ObjectMapper objectMapper;
 
     private final Map<String, IntegrationDefinition> integrations =
-            new ConcurrentHashMap<>();
+            new LinkedHashMap<>();
+   
+	@PostConstruct
+	public void initialize() {
+
+		IntegrationDefinition ecsIntegration = createEcsIntegration();
+
+		integrations.put(ecsIntegration.getId(), ecsIntegration);
+	}
     
-    @ModelAttribute("mappingTransformations")
-    public MappingTransformation[] mappingTransformations() {
-        return MappingTransformation.values();
+    
+    public List<IntegrationDefinition> findAll() {
+        return new ArrayList<>(integrations.values());
     }
 
-    @PostConstruct
-    public void initialize() {
-        integrations.putIfAbsent(
-                ECS_INTEGRATION_ID,
-                createEcsIntegration()
-        );
+    public IntegrationDefinition findById(String integrationId) {
+
+        IntegrationDefinition integration = integrations.get(integrationId);
+
+        if (integration == null) {
+            throw new IllegalArgumentException(
+                    "Integration not found: " + integrationId
+            );
+        }
+
+        return integration;
     }
+
+	public IntegrationDefinition create(CreateIntegrationRequest request) {
+
+		if (request.getName() == null || request.getName().isBlank()) {
+			throw new IllegalArgumentException("Integration name is required");
+		}
+
+		if (request.getCarrierCode() == null || request.getCarrierCode().isBlank()) {
+
+			throw new IllegalArgumentException("Carrier code is required");
+		}
+
+		String carrierCode = request.getCarrierCode().trim().toUpperCase(Locale.ROOT);
+
+		boolean alreadyExists = integrations.values().stream()
+				.anyMatch(integration -> carrierCode.equalsIgnoreCase(integration.getCarrierCode()));
+
+		if (alreadyExists) {
+			throw new IllegalArgumentException("An integration already exists for carrier " + carrierCode);
+		}
+
+		IntegrationDefinition integration = new IntegrationDefinition();
+
+		integration.setId(UUID.randomUUID().toString());
+		integration.setName(request.getName().trim());
+		integration.setCarrierCode(carrierCode);
+		integration.setStatus("DRAFT");
+
+		integration.setAuthentication(new AuthenticationConfiguration());
+
+		integration.setHttpRequest(new HttpRequestConfiguration());
+
+		integration.setRequestMapping(new RequestMappingConfiguration());
+
+		integration.setResponseMapping(new ResponseMappingConfiguration());
+
+		integrations.put(integration.getId(), integration);
+
+		return integration;
+	}
 
 	public IntegrationDefinition getById(String integrationId) {
 
@@ -157,8 +213,10 @@ public class IntegrationDefinitionService {
 			throw new IllegalArgumentException("HTTP method is required");
 		}
 
-		if (!configuration.getMethod().equals("POST")) {
-			throw new IllegalArgumentException("ECS booking currently supports POST only");
+		List<String> supportedMethods = List.of("POST", "PUT", "PATCH");
+
+		if (!supportedMethods.contains(configuration.getMethod().toUpperCase())) {
+			throw new IllegalArgumentException("Unsupported HTTP method: " + configuration.getMethod());
 		}
 
 		if (configuration.getContentType() == null || configuration.getContentType().isBlank()) {
