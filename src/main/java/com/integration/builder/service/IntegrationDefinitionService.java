@@ -1,17 +1,22 @@
 package com.integration.builder.service;
 
+import java.net.URI;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import com.integration.builder.model.AuthenticationConfiguration;
 import com.integration.builder.model.CreateIntegrationRequest;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.model.IntegrationEnvironment;
+import com.integration.builder.model.IntegrationParameter;
+import com.integration.builder.model.IntegrationSettingsForm;
 import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
 import com.integration.builder.model.ResponseMappingConfiguration;
@@ -104,7 +109,157 @@ public class IntegrationDefinitionService {
 
 		return integration;
 	}
+	
+	
+	public IntegrationSettingsForm getSettingsForm(String integrationId) {
 
+		IntegrationDefinition integration = getById(integrationId);
+
+		IntegrationSettingsForm form = new IntegrationSettingsForm();
+
+		form.setStagingBaseUrl(integration.getBaseUrls().get(IntegrationEnvironment.STAGING));
+
+		form.setProductionBaseUrl(integration.getBaseUrls().get(IntegrationEnvironment.PRODUCTION));
+
+		List<IntegrationParameter> parameters = integration.getParameters().stream()
+				.map(parameter -> new IntegrationParameter(parameter.getName(),
+						/*
+						 * Never send a stored secret back to the browser.
+						 */
+						parameter.isSecret() ? "" : parameter.getValue(), parameter.isSecret()))
+				.toList();
+
+		form.setParameters(new ArrayList<>(parameters));
+
+		return form;
+	}
+	
+	
+	public void addParameterRow(IntegrationSettingsForm form) {
+
+		if (form.getParameters() == null) {
+			form.setParameters(new ArrayList<>());
+		}
+
+		form.getParameters().add(new IntegrationParameter("", "", false));
+	}
+	
+	
+	public void removeParameterRow(IntegrationSettingsForm form, int parameterIndex) {
+
+		if (form.getParameters() == null || parameterIndex < 0 || parameterIndex >= form.getParameters().size()) {
+
+			throw new IllegalArgumentException("Invalid parameter row");
+		}
+
+		form.getParameters().remove(parameterIndex);
+	}
+
+	
+	private void validateSettings(IntegrationSettingsForm form) {
+
+		if (form.getStagingBaseUrl() == null || form.getStagingBaseUrl().isBlank()) {
+
+			throw new IllegalArgumentException("Staging base URL is required");
+		}
+
+		validateBaseUrl(form.getStagingBaseUrl(), "Staging base URL");
+
+		if (form.getProductionBaseUrl() != null && !form.getProductionBaseUrl().isBlank()) {
+
+			validateBaseUrl(form.getProductionBaseUrl(), "Production base URL");
+		}
+
+		if (form.getParameters() == null) {
+			form.setParameters(new ArrayList<>());
+		}
+
+		for (int index = 0; index < form.getParameters().size(); index++) {
+
+			IntegrationParameter parameter = form.getParameters().get(index);
+
+			if (parameter.getName() == null || parameter.getName().isBlank()) {
+
+				throw new IllegalArgumentException("Parameter name is required at row " + (index + 1));
+			}
+
+			String parameterName = parameter.getName().trim();
+
+			if (!parameterName.matches("[A-Za-z][A-Za-z0-9._-]*")) {
+				throw new IllegalArgumentException("Invalid parameter name at row " + (index + 1));
+			}
+
+			parameter.setName(parameterName);
+		}
+
+		long uniqueNames = form.getParameters().stream().map(IntegrationParameter::getName).map(String::toLowerCase)
+				.distinct().count();
+
+		if (uniqueNames != form.getParameters().size()) {
+			throw new IllegalArgumentException("Parameter names must be unique");
+		}
+	}
+	
+	
+	
+	private void validateBaseUrl(String value, String fieldName) {
+
+		try {
+			URI uri = URI.create(value.trim());
+
+			if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
+
+				throw new IllegalArgumentException(fieldName + " must be a valid HTTPS URL");
+			}
+
+		} catch (Exception exception) {
+			throw new IllegalArgumentException(fieldName + " must be a valid HTTPS URL");
+		}
+	}
+	
+	
+	
+	public void updateSettings(String integrationId, IntegrationSettingsForm form) {
+
+		validateSettings(form);
+
+		IntegrationDefinition integration = getById(integrationId);
+
+		Map<String, IntegrationParameter> existingByName = integration.getParameters().stream()
+				.collect(Collectors.toMap(parameter -> parameter.getName().toLowerCase(Locale.ROOT),
+						parameter -> parameter, (first, second) -> first));
+
+		List<IntegrationParameter> updatedParameters = form.getParameters().stream().map(submitted -> {
+
+			String value = submitted.getValue();
+
+			if (submitted.isSecret() && (value == null || value.isBlank())) {
+
+				IntegrationParameter existing = existingByName.get(submitted.getName().toLowerCase(Locale.ROOT));
+
+				if (existing != null && existing.isSecret()) {
+					value = existing.getValue();
+				}
+			}
+
+			return new IntegrationParameter(submitted.getName(), value, submitted.isSecret());
+		}).collect(Collectors.toCollection(ArrayList::new));
+
+		integration.getBaseUrls().put(IntegrationEnvironment.STAGING, form.getStagingBaseUrl().trim());
+
+		if (form.getProductionBaseUrl() == null || form.getProductionBaseUrl().isBlank()) {
+
+			integration.getBaseUrls().remove(IntegrationEnvironment.PRODUCTION);
+
+		} else {
+			integration.getBaseUrls().put(IntegrationEnvironment.PRODUCTION, form.getProductionBaseUrl().trim());
+		}
+
+		integration.setParameters(updatedParameters);
+
+		markAsDraft(integration);
+	}
+	
 	public IntegrationDefinition getById(String integrationId) {
 
 		IntegrationDefinition integration = integrations.get(integrationId);

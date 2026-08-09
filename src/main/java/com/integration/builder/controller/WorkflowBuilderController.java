@@ -9,6 +9,7 @@ import com.integration.builder.model.CreateIntegrationRequest;
 import com.integration.builder.model.FieldMapping;
 import com.integration.builder.model.HttpRequestConfiguration;
 import com.integration.builder.model.IntegrationDefinition;
+import com.integration.builder.model.IntegrationSettingsForm;
 import com.integration.builder.model.IntegrationValidationResult;
 import com.integration.builder.model.MappingTransformation;
 import com.integration.builder.model.RequestMappingConfiguration;
@@ -111,6 +112,8 @@ public class WorkflowBuilderController {
 
 			model.addAttribute("responseMappingConfiguration",
 					copyResponseMapping(selectedIntegration.getResponseMapping()));
+			
+			model.addAttribute("integrationSettings", integrationService.getSettingsForm(selectedIntegration.getId()));
 		}
 
 		model.addAttribute("components", List.of(
@@ -127,6 +130,58 @@ public class WorkflowBuilderController {
 		return "workflow-builder";
 	}
 
+	
+	@PostMapping("/builder/settings")
+	public String saveIntegrationSettings(@RequestParam String integrationId,
+			@ModelAttribute IntegrationSettingsForm integrationSettings, RedirectAttributes redirectAttributes) {
+
+		try {
+			integrationService.updateSettings(integrationId, integrationSettings);
+
+			redirectAttributes.addFlashAttribute("successMessage", "Integration settings saved");
+
+		} catch (IllegalArgumentException exception) {
+			redirectAttributes.addFlashAttribute("errorMessage", exception.getMessage());
+		}
+
+		return "redirect:/builder?integrationId=" + integrationId;
+	}
+	
+	@PostMapping("/builder/settings/parameters/add")
+	public String addIntegrationParameter(@RequestParam String integrationId,
+			@ModelAttribute IntegrationSettingsForm integrationSettings,
+			Model model) {
+
+		integrationService.addParameterRow(integrationSettings);
+
+		model.addAttribute("integrationSettings", integrationSettings);
+
+		model.addAttribute("selectedIntegration", integrationService.getById(integrationId));
+
+		return "fragments/integration-settings :: panel";
+	}
+
+	@PostMapping("/builder/settings/parameters/remove")
+	public String removeIntegrationParameter(@RequestParam String integrationId, @RequestParam int parameterIndex,
+			@ModelAttribute IntegrationSettingsForm integrationSettings, Model model) {
+
+		try {
+			integrationService.removeParameterRow(integrationSettings, parameterIndex);
+
+		} catch (IllegalArgumentException exception) {
+			model.addAttribute("settingsErrorMessage", exception.getMessage());
+		}
+
+		model.addAttribute("integrationSettings", integrationSettings);
+
+		model.addAttribute("selectedIntegration", integrationService.getById(integrationId));
+
+		return "fragments/integration-settings :: panel";
+	}
+	
+	
+	
+	
 	@PostMapping("/builder/integrations")
 	public String createIntegration(@ModelAttribute CreateIntegrationRequest request,
 			RedirectAttributes redirectAttributes) {

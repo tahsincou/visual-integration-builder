@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+
+<body>
+
+	<div th:fragment="panel" id="integration-settings-panel" class="card shadow-sm mb-3">
+
+		<div class="card-header">
+			<button class="btn btn-link text-decoration-none p-0" type="button" data-bs-toggle="collapse"
+				data-bs-target="#integrationSettingsContent">
+				Integration Settings
+			</button>
+		</div>
+
+		<div id="integrationSettingsContent" class="collapse show">
+
+			<div class="card-body">
+
+				<div th:if="${settingsErrorMessage}" class="alert alert-danger" th:text="${settingsErrorMessage}">
+				</div>
+
+				<form id="integration-settings-form" method="post" th:action="@{/builder/settings}"
+					th:object="${integrationSettings}">
+
+					<input type="hidden" name="integrationId" th:value="${selectedIntegration.id}">
+
+					<div class="row g-3 mb-4">
+
+						<div class="col-md-6">
+							<label class="form-label">
+								Staging base URL
+							</label>
+
+							<input type="url" class="form-control" th:field="*{stagingBaseUrl}"
+								placeholder="https://staging.supplier.com" required>
+						</div>
+
+						<div class="col-md-6">
+							<label class="form-label">
+								Production base URL
+							</label>
+
+							<input type="url" class="form-control" th:field="*{productionBaseUrl}"
+								placeholder="Optional">
+						</div>
+					</div>
+
+					<div class="d-flex justify-content-between
+                            align-items-center mb-3">
+
+						<h6 class="mb-0">
+							Supplier parameters
+						</h6>
+
+						<button type="submit"
+						        class="btn btn-outline-primary btn-sm"
+						        hx-post="/builder/settings/parameters/add"
+						        hx-include="closest form"
+						        hx-target="#integration-settings-panel"
+						        hx-swap="outerHTML"
+						        formnovalidate>
+						    Add Parameter
+						</button>
+					</div>
+
+					<div class="table-responsive">
+
+						<table class="table table-sm
+                                  table-bordered align-middle">
+
+							<thead class="table-light">
+								<tr>
+									<th>Name</th>
+									<th>Value</th>
+									<th class="text-center">Secret</th>
+									<th class="text-center">Action</th>
+								</tr>
+							</thead>
+
+							<tbody>
+
+								<tr th:each="parameter, status : *{parameters}">
+
+								    <td>
+								        <input type="text"
+								               class="form-control form-control-sm"
+								               th:field="*{parameters[__${status.index}__].name}"
+								               placeholder="apiKey">
+								    </td>
+
+								    <td>
+								        <input class="form-control form-control-sm"
+								               th:type="${parameter.secret} ? 'password' : 'text'"
+								               th:field="*{parameters[__${status.index}__].value}"
+								               th:placeholder="${parameter.secret}
+								                    ? 'Leave blank to keep saved value'
+								                    : 'Value'">
+								    </td>
+
+								    <td class="text-center">
+								        <input type="checkbox"
+								               class="form-check-input"
+								               th:field="*{parameters[__${status.index}__].secret}">
+								    </td>
+
+								    <td class="text-center">
+								        <button type="submit"
+								                class="btn btn-outline-danger btn-sm"
+								                name="parameterIndex"
+								                th:value="${status.index}"
+								                hx-post="/builder/settings/parameters/remove"
+								                hx-include="closest form"
+								                hx-target="#integration-settings-panel"
+								                hx-swap="outerHTML"
+								                formnovalidate>
+								            Remove
+								        </button>
+								    </td>
+
+								</tr>
+
+								<tr th:if="${#lists.isEmpty(integrationSettings.parameters)}">
+								    <td colspan="4"
+								        class="text-center text-body-secondary">
+								        No supplier parameters configured.
+								    </td>
+								</tr>
+
+							</tbody>
+						</table>
+					</div>
+
+					<button type="submit" class="btn btn-primary">
+						Save Integration Settings
+					</button>
+
+				</form>
+			</div>
+		</div>
+	</div>
+
+
+</html>
