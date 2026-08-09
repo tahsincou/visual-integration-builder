@@ -94,6 +94,11 @@ public class IntegrationDefinitionService {
 		integration.setRequestMapping(new RequestMappingConfiguration());
 
 		integration.setResponseMapping(new ResponseMappingConfiguration());
+		
+		integration.setBaseUrls(new LinkedHashMap<>());
+		integration.setParameters(new ArrayList<>());
+		integration.setApiCalls(new ArrayList<>());
+		integration.setWorkflows(new ArrayList<>());
 
 		integrations.put(integration.getId(), integration);
 
